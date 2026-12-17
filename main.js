@@ -433,16 +433,19 @@ addEventListener('load', () => requestAnimationFrame(() => document.documentElem
 // A direct link to a film should not have to fetch the 3D scene first.
 let started = false;
 let lazyWorld;
-function updateVisibility([entry]) {
+async function updateVisibility([entry]) {
   const shown = entry.isIntersecting && entry.intersectionRatio >= .002;
   if (shown === visible) return;
   visible = shown;
   last = 0;
   if (!visible) return suspendWorld();
   if (!started) {
+    const opening = await window.roboSoCoOpening;
+    if (!visible || started) return;
     started = true;
     startPlayback();
     loadWorld().catch(fallback);
+    if (opening?.preview) await opening.preview;
   }
   requestDraw();
 }
