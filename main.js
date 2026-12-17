@@ -1,4 +1,4 @@
-import {vision,offset} from './vision.js?v=5';
+import {vision,offset} from './vision.js?v=6';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -19,18 +19,42 @@ function menu(open) {
   $('#menu').setAttribute('aria-expanded', String(open));
   $('#nav').classList.toggle('open', open);
 }
-$('#menu').onclick = () => menu(!$('#nav').classList.contains('open'));
-document.addEventListener('click', e => { if (!e.target.closest('#menu')) menu(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+const trigger = $('#menu'), nav = $('#nav');
+trigger.onclick = () => {
+  const open = !nav.classList.contains('open');
+  menu(open);
+  if (open) nav.querySelector('a').focus({preventScroll:true});
+};
+document.addEventListener('click', e => { if (!trigger.contains(e.target)) menu(false); });
+document.addEventListener('focusin', e => {
+  if (nav.classList.contains('open') && !nav.contains(e.target) && !trigger.contains(e.target)) menu(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !nav.classList.contains('open')) return;
+  menu(false);
+  trigger.focus({preventScroll:true});
+});
+matchMedia('(max-width:760px)').addEventListener('change',()=>menu(false));
 const links = all('nav a');
+nav.addEventListener('keydown',e=>{
+  if (!nav.classList.contains('open') || e.key !== 'Tab') return;
+  const boundary = e.shiftKey ? links[0] : links[links.length-1];
+  if (e.target !== boundary) return;
+  e.preventDefault();
+  menu(false);
+  (e.shiftKey ? trigger : $('#language')).focus({preventScroll:true});
+});
 function markSection() {
-  const current = links.findLast(link => $(link.hash).getBoundingClientRect().top < innerHeight * .36);
+  const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight-2;
+  const current = atEnd ? links[links.length-1] : links.findLast(link => $(link.hash).getBoundingClientRect().top < innerHeight * .36);
   for (const link of links) {
     if (link === current) link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
   }
 }
 addEventListener('scroll', markSection, {passive:true});
+addEventListener('resize', markSection);
+new ResizeObserver(markSection).observe(document.body);
 markSection();
 
 const views = [
@@ -47,26 +71,45 @@ const studioObserver = new IntersectionObserver(([entry])=>{
   showStudio();
 }, {rootMargin:'360px'});
 studioObserver.observe($('#studio'));
+const zoom = $('#zoom'), studioImage = $('#studioImage');
+function studioState(state) {
+  zoom.disabled = state === 'loading';
+  zoom.dataset.state = state;
+  zoom.querySelector('.retry').hidden = state !== 'error';
+  studioImage.hidden = state === 'error';
+}
+studioImage.onload = () => studioState('ready');
+studioImage.onerror = () => studioState('error');
 function showStudio() {
   const [file,zh,en] = views[view];
   const picture = $('#studioImage');
   const src = 'media/' + file + '.jpg';
-  if (studioVisible && picture.getAttribute('src') !== src) picture.src = src;
+  if (studioVisible && picture.getAttribute('src') !== src) {
+    studioState('loading');
+    picture.src = src;
+  }
   picture.alt = 'Studio · ' + $('[data-view="' + view + '"]').innerText.slice(2).trim();
   $('#studioCopy').textContent = tr(zh, en);
   select('view', view);
 }
 all('#studio [data-view]').forEach(b => b.onclick = () => { view = Number(b.dataset.view); showStudio(); });
 $('#fleetOpen').onclick = () => $('#fleet').showModal();
-$('#zoom').onclick = () => {
-  studioVisible = true;
-  showStudio();
+zoom.onclick = () => {
+  if (zoom.dataset.state === 'error') {
+    studioState('loading');
+    studioImage.src = studioImage.src;
+    return;
+  }
+  if (!studioImage.naturalWidth) return;
   const img = $('#lightbox img');
   img.src = $('#studioImage').src;
   img.alt = $('#studioImage').alt;
   $('#lightbox').showModal();
 };
 all('dialog').forEach(dialog => {
+  if (dialog.id !== 'cameraDialog') {
+    dialog.addEventListener('toggle',()=>inView.forEach(syncReplay));
+  }
   dialog.querySelector('.close').onclick = () => dialog.close();
   dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
 });
@@ -106,7 +149,7 @@ const inView = new Set();
 const playbackThreshold = .2;
 function syncReplay(video) {
   if (document.pictureInPictureElement === video) return;
-  if (document.hidden || cameraDialog.open || !inView.has(video)) {
+  if (document.hidden || $('dialog[open]') || video.dataset.failed || !inView.has(video)) {
     video.pause();
     return;
   }
@@ -114,7 +157,7 @@ function syncReplay(video) {
   video.play().catch(error => {
     // Scrolling away can cancel play(). Native controls remain available
     // if the device blocks autoplay.
-    if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
+    if (!video.dataset.failed && error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
       console.warn('Replay unavailable', video.currentSrc, error);
     }
   });
@@ -147,7 +190,50 @@ const kitFilm = $('#kitFilm');
 const chapters = all('#kits .chapters button');
 const notes = all('#kitsNote p');
 const kitStage = $('#kitStage');
+// Native media may reject one format and then play another. Show recovery
+// only after the browser has exhausted all sources or decoding itself failed.
+for (const video of players) {
+  const sources = [...video.querySelectorAll('source')];
+  const failed = new Set();
+  const recovery = document.createElement('button');
+  recovery.className = 'media-retry';
+  recovery.hidden = true;
+  recovery.innerHTML = '<span lang="zh">回放加载失败，点击重试</span><span lang="en">Replay unavailable. Try again</span>';
+  const wrapper = document.createElement('div');
+  wrapper.className = 'replay-media';
+  video.before(wrapper);
+  wrapper.append(video,recovery);
+  function setFailed(value) {
+    if (value) video.dataset.failed = 'true';
+    else delete video.dataset.failed;
+    recovery.hidden = !value;
+    video.controls = !value;
+    if (video === kitFilm) {
+      for (const tab of chapters) {
+        tab.disabled = value;
+        if (value) tab.removeAttribute('aria-current');
+      }
+      kitStage.hidden = $('#kitsNote').hidden = value;
+    }
+  }
+  video.addEventListener('error',()=>setFailed(true));
+  for (const source of sources) source.addEventListener('error',()=>{
+    failed.add(source);
+    // A browser can coalesce source errors and emit just the final one.
+    if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE ||
+        failed.size === sources.length) setFailed(true);
+  });
+  recovery.onclick = ()=>{
+    failed.clear();
+    setFailed(false);
+    video.load();
+    if (video === kitFilm) showKitChapter();
+    syncReplay(video);
+    video.focus({preventScroll:true});
+  };
+}
 function showKitChapter() {
+  if (kitFilm.dataset.failed) return;
   const time = kitFilm.currentTime;
   const active = chapters.findLastIndex(button => time >= Number(button.dataset.start));
   const {scene, start} = chapters[active].dataset;
@@ -190,6 +276,7 @@ function describeWorld() {
   $('#views').ariaLabel = tr('球场视角','Pitch view');
   $('[data-mode="chase"]').title = tr('追踪球','Follow ball');
   $('[data-mode="array"]').title = tr('多场','Multiple pitches');
+  if (world.classList.contains('unavailable')) return;
   stage.ariaLabel = grid ? tr('方向键选择球场，回车进入','Choose a pitch with arrow keys, Enter to open') : tr('拖动或用方向键旋转','Drag or use arrow keys to rotate');
   stage.title = grid ? tr('选择一块球场','Choose a pitch') : tr('拖动旋转球场','Drag to orbit');
   select('mode',mode);
@@ -272,13 +359,16 @@ function fallback() {
   $('#eyes').hidden = true;
   world.classList.remove('ready');
   world.classList.add('unavailable');
+  stage.hidden = true;
   stage.removeAttribute('tabindex');
+  stage.removeAttribute('title');
+  stage.removeAttribute('aria-label');
   stage.replaceChildren();
 }
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=11'),
+    import('./pitch.js?v=12'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
   viewer = await stadium(stage,records,requestDraw,i => changeMode('chase',i),fallback,cameras);
@@ -309,6 +399,7 @@ function translate() {
   showKitChapter();
   describeWorld();
   $('#nav').ariaLabel = tr('章节','Sections');
+  markSection();
 }
 $('#language').onclick = () => {
   document.documentElement.lang = tr('en','zh-CN');
@@ -334,9 +425,12 @@ addEventListener('load', () => requestAnimationFrame(() => document.documentElem
 
 // A direct link to a film should not have to fetch the 3D scene first.
 let started = false;
-const lazyWorld = new IntersectionObserver(([entry]) => {
+let lazyWorld;
+function updateVisibility([entry]) {
+  const shown = entry.isIntersecting && entry.intersectionRatio >= .002;
+  if (shown === visible) return;
+  visible = shown;
   last = 0;
-  visible = entry.isIntersecting;
   if (!visible) return suspendWorld();
   if (!started) {
     started = true;
@@ -344,5 +438,13 @@ const lazyWorld = new IntersectionObserver(([entry]) => {
     loadWorld().catch(fallback);
   }
   requestDraw();
-});
-lazyWorld.observe(world);
+}
+function observeWorld() {
+  lazyWorld?.disconnect();
+  lazyWorld = new IntersectionObserver(updateVisibility,{
+    rootMargin: '-' + $('header').offsetHeight + 'px 0px 0px',
+    threshold: .002
+  });
+  lazyWorld.observe(world);
+}
+new ResizeObserver(observeWorld).observe($('header'));

@@ -29,16 +29,20 @@ nav a:hover,footer a:hover,button.link,.try{color:var(--blue)}
 #language em{opacity:.42}
 html[lang=en] #language i:last-child,html[lang=zh-CN] #language i:first-child{color:var(--ink)}
 #menu{display:none}
-.hero{background:var(--paper);display:flex;flex-direction:column;min-height:calc(100svh - var(--bar))}
-.mast{text-align:center;position:relative;z-index:1;padding:clamp(24px,4svh,68px) 4% 0;pointer-events:none}
+.hero{overflow:clip;background:var(--paper);display:flex;flex-direction:column;min-height:calc(100svh - var(--bar))}
+/* The mast sits in front of the same WebGL canvas as the field.
+   Contrast follows glyphs only, leaving the gaps between letters clear. */
+.mast{background:transparent;text-align:center;position:relative;z-index:1;padding:clamp(24px,4svh,68px) 4% 0;pointer-events:none}
 h1 img{width:clamp(456px,min(48vw,74svh),882px);margin:-1% auto 0}
 .mast p{margin-top:0;font-size:clamp(18px,1.55vw,28px);line-height:1.35;font-weight:500;letter-spacing:.045em}
 html[lang=en] .mast p{font-size:clamp(18px,1.42vw,26px);letter-spacing:-.036em}
-.world{position:relative;flex:1;min-height:max(390px,28vw);isolation:isolate;overflow:hidden}
+.world{position:relative;flex:1;min-height:max(390px,28vw);isolation:isolate}
 #stage,.backdrop{position:absolute;inset:0;display:grid;place-items:center;outline-offset:-4px}
 #stage{touch-action:pan-y;cursor:grab}
 #stage:active{cursor:grabbing}
-#stage canvas{display:block;width:100%;height:100%}
+#stage canvas{position:absolute;inset:auto 0 0;display:block;width:100%;height:calc(100% + var(--headroom,0px))}
+.mast p,.scope{paint-order:stroke fill;-webkit-text-stroke:3px var(--paper);text-shadow:0 0 4px var(--paper)}
+.mast img{filter:drop-shadow(0 0 1px white) drop-shadow(0 0 3px #f8fafcd9)}
 .backdrop img{position:absolute;width:100%;height:100%;object-fit:cover}
 .ready .backdrop{visibility:hidden}
 .field-name{position:absolute;top:0;left:0;pointer-events:none;color:white;background:#111525;border-radius:4px;font:500 12px/1.35 var(--mono);padding:8px;will-change:transform}
@@ -75,8 +79,15 @@ html[lang=en] .lede p{line-height:1.55}
 #studioCopy{color:var(--mid);font-size:15px;line-height:1.75;min-height:5.5em;margin-top:18px}
 #zoom{width:100%;aspect-ratio:1.6;position:relative;cursor:zoom-in;border:1px solid var(--rule);border-radius:8px;overflow:hidden;box-shadow:0 20px 52px -20px #1d2c512a}
 #zoom img{aspect-ratio:1.6;width:100%;object-fit:contain;background:#eceff4}
-#zoom span{position:absolute;bottom:18px;right:18px;color:white;font-size:13px;background:#151825dc;padding:8px 16px;border-radius:24px;opacity:0;transition:opacity .2s}
-#zoom:hover span,#zoom:focus-visible span{opacity:1}
+#zoom .expand-studio{position:absolute;bottom:18px;right:18px;color:white;font-size:13px;background:#151825dc;padding:8px 16px;border-radius:24px;opacity:0;transition:opacity .2s}
+#zoom:hover .expand-studio,#zoom:focus-visible .expand-studio{opacity:1}
+#zoom:disabled{cursor:wait}
+#zoom[data-state=error]{background:var(--paper);cursor:pointer}
+#zoom[data-state=error] .expand-studio{display:none}
+#zoom .retry,.media-retry{font-size:14px;font-weight:550}
+.replay-media{position:relative;min-width:0}
+.media-retry{position:absolute;inset:0;width:100%;color:white;background:#111525ed;border-radius:8px}
+.chapters button:disabled{opacity:.55;cursor:default;color:var(--mid);border-color:var(--rule)}
 
 /* Each replay has its own native player and keeps the source aspect ratio. */
 #film{padding-top:clamp(56px,6.3vw,112px)}
@@ -212,6 +223,7 @@ th{color:var(--mid);font-weight:500;font-size:13px}
 @media(max-height:360px){#headTitle{position:absolute;width:1px;height:1px;overflow:hidden}}
 @media(max-width:900px){
  .world{min-height:clamp(460px,67svh,690px);--eye-h:clamp(150px,24svh,225px)}
+ .world.unavailable,.world:has(#eyes.missing){--eye-h:0px;min-height:clamp(290px,42svh,450px)}
  .world[data-view=chase] :is(#stage,.backdrop){bottom:var(--eye-h)}
  .world[data-view=chase] .stage-notes{bottom:calc(var(--eye-h) + 12px)}
  #views button{min-width:44px;padding:0 12px}
@@ -230,3 +242,8 @@ th{color:var(--mid);font-weight:500;font-size:13px}
  .hero .mast{padding-top:24px}
  .world{min-height:clamp(460px,66svh,640px)}
 }
+
+.projection:disabled{opacity:.65;cursor:default}
+#eyes.no-projection .projection>span{display:none}
+#eyes.no-projection .projection:before{content:"FOV unavailable"}
+html[lang="zh-CN"] #eyes.no-projection .projection:before{content:"视野投影不可用"}

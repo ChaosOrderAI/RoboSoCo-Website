@@ -1,5 +1,5 @@
 import * as T from './lib/three.module.min.js';
-import {offset} from './vision.js?v=5';
+import {offset} from './vision.js?v=6';
 import {loadPlayers} from './players.js?v=6';
 import {loadScenery} from './scenery.js?v=2';
 
@@ -190,20 +190,33 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   const badge = stage.querySelector('.field-name');
   const highlight = place(scene,new T.PlaneGeometry(WIDTH,HEIGHT),
     new T.MeshBasicMaterial({color:0x89ccff,transparent:true,opacity:.28,depthWrite:false}));
-  let width, height, aspect;
+  // Keep composition in the original field viewport and extend the
+  // frustum above it. The logo and text overlay the additional rows.
+  const mast = stage.closest('.hero').querySelector('.mast');
+  let width, height, aspect, headroom, fullHeight;
+  const pending = [];
   function fit() {
-    width = stage.clientWidth;
-    height = stage.clientHeight || 1;
+    const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
+    const extra = mast.offsetHeight;
+    if (w === width && h === height && extra === headroom) return;
+    width = w;
+    height = h;
+    headroom = extra;
+    fullHeight = height + headroom;
+    canvas.style.setProperty('--headroom', headroom+'px');
+    // Resizing clears the drawing buffer. Never skip the first fresh frame.
+    for (const fence of pending.splice(0)) renderer.getContext().deleteSync(fence);
     aspect = width/height;
     arrange(width < 620 ? 4 : 8);
     renderer.setPixelRatio(Math.min(devicePixelRatio, width<720 ? 2 : 1.5,Math.sqrt(1450000/(width*height))));
-    renderer.setSize(width,height,false);
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
+    renderer.setSize(width,fullHeight,false);
+    camera.setViewOffset(width,height,0,-headroom,width,fullHeight);
     invalidate();
   }
   fit();
-  new ResizeObserver(fit).observe(stage);
+  const resize = new ResizeObserver(fit);
+  resize.observe(stage);
+  resize.observe(mast);
   let active = 0, mode = 'chase', hovered = -1, drag, transition;
   let yaw = .76, elevation = .39;
   const center = new V(), position = new V();
@@ -229,7 +242,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   }
   function project(node,x,y,z,margin) {
     position.set(x,y,z).project(camera);
-    const px = (position.x+1)*width/2, py = (1-position.y)*height/2-margin;
+    const px = (position.x+1)*width/2, py = (1-position.y)*fullHeight/2-headroom-margin;
     node.style.visibility = px<12 || px>width-12 || py<0 || py>height+25 ? 'hidden' : 'visible';
     node.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px) translate(-50%,-100%)';
   }
@@ -239,7 +252,6 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   // Avoid queuing stale poses while the GPU is still drawing a previous
   // frame. The video clock and pointer events stay on the browser timeline.
   const gl = renderer.getContext();
-  const pending = [];
   const params = new URLSearchParams(location.search);
   const meter = params.get('fps') === '1' ? frameMeter(document.querySelector('#sourceNote')) : null;
   // Use measured backpressure, not screen size or user-agent guesses. Ignore
@@ -313,7 +325,11 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
       pose.yaw = mix(transition.yaw,yaw,ease);
       pose.elevation = mix(transition.elevation,elevation,ease);
       pose.span = transition.span*Math.pow(span/transition.span,ease);
-      pose.center.lerpVectors(transition.center,center,ease);
+      // Move across the array when the camera is far enough away.
+      // A linear pan at the start of a logarithmic zoom races past pitches.
+      const travel = Math.abs(span-transition.span) < .001 ? ease :
+        (pose.span-transition.span)/(span-transition.span);
+      pose.center.lerpVectors(transition.center,center,travel);
     } else {
       transition = null;
       Object.assign(pose,{yaw,elevation,span});
@@ -334,14 +350,15 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
       highStarted = true;
       createPair.load('high').then(invalidate).catch(() => { stage.dataset.high = 'unavailable'; });
     }
-    const level = limited && canvas.height/pose.span <= 215 ? 'grid' : 'high';
+    const fieldPixels = canvas.height*height/fullHeight;
+    const level = limited && fieldPixels/pose.span <= 215 ? 'grid' : 'high';
     const detail = many.visible ? 'grid' : high.detail(level);
     if (stage.dataset.detail !== detail) stage.dataset.detail = detail;
     if (many.visible) {
       const base = grid ? time : arrayTime(active,time);
       // Each tile is 1/8 the width of the grid. Use the same screen-space
       // budget here, without triggering a lower level in single-pitch mode.
-      const distant = adapt && playing ? wideDetail(canvas.height/pose.span) : 'grid';
+      const distant = adapt && playing ? wideDetail(fieldPixels/pose.span) : 'grid';
       for (let i=0;i<32;i++) {
         models[i].detail(distant);
         update(models[i], balls[i], i, localTime(i,base));
@@ -365,7 +382,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
       badge.textContent = '#' + String(hovered+1).padStart(2,'0');
       project(badge,q.x,q.y,0,8);
     }
-    cameras.draw(time,!grid && !transition,fields);
+    cameras.draw(time,!grid && (!transition || width<=900),fields);
     renderer.render(scene,camera);
     meter?.(playing ? now : null);
     if (playing) pending.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0));
@@ -375,8 +392,8 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   const plane = new T.Plane(new V(0,0,1),0);
   const mouse = new T.Vector2();
   function pick(e) {
-    const rect = stage.getBoundingClientRect();
-    mouse.set((e.clientX-rect.left)/width*2-1,1-(e.clientY-rect.top)/height*2);
+    const rect = canvas.getBoundingClientRect();
+    mouse.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
     ray.setFromCamera(mouse,camera);
     if (!ray.ray.intersectPlane(plane,position)) return -1;
     return cells.findIndex(p => Math.abs(position.x-p.x)<dx/2 && Math.abs(position.y-p.y)<dy/2);

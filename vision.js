@@ -20,9 +20,10 @@ export function vision(invalidate) {
     const button = feed.querySelector('.projection');
     button.onclick = () => {
       button.setAttribute('aria-checked',String(button.getAttribute('aria-checked')!=='true'));
+      feeds[i].enabled = button.getAttribute('aria-checked')==='true';
       invalidate();
     };
-    return {button,enlarge:feed.querySelector('.enlarge'),ctx:feed.querySelector('canvas').getContext('2d',{alpha:false})};
+    return {button,enabled:true,enlarge:feed.querySelector('.enlarge'),ctx:feed.querySelector('canvas').getContext('2d',{alpha:false})};
   });
   // One side-by-side frame keeps both heads on the same simulation step.
   // Camera transforms are recorded at 120 Hz, previews at 60 Hz.
@@ -63,6 +64,12 @@ export function vision(invalidate) {
     last = undefined;
     preview = new Image();
     preview.onload = invalidate;
+    preview.onerror = () => {
+      if (preview?.complete && !preview.naturalWidth) {
+        root.classList.add('missing');
+        invalidate();
+      }
+    };
     preview.src = new URL('media/eyes-'+key(trial)+'.jpg',import.meta.url);
     invalidate();
   }
@@ -70,6 +77,11 @@ export function vision(invalidate) {
   function load(offset) {
     pause();
     trial = offset;
+    root.classList.remove('missing','no-projection');
+    for (const feed of feeds) {
+      feed.button.disabled = true;
+      feed.button.setAttribute('aria-checked','false');
+    }
     views = last = preview = undefined;
     const file = 'media/head-' + key(offset);
     video.preload = "auto";
@@ -79,11 +91,21 @@ export function vision(invalidate) {
     feeds.forEach(({enlarge},i) => {
       enlarge.dataset.src = new URL(file+(i ? '-t2' : '-k1')+'.mp4?v=2',import.meta.url);
     });
-    fetch(new URL(file+'.json',import.meta.url)).then(r=>r.json()).then(data=>{
+    fetch(new URL(file+'.json',import.meta.url)).then(r=>{
+      if (!r.ok) throw new Error('Camera transforms unavailable');
+      return r.json();
+    }).then(data=>{
       if (trial !== offset) return;
+      if (!Array.isArray(data) || data.length !== 480) throw new Error('Incomplete camera transforms');
       views = data;
+      for (const feed of feeds) {
+        feed.button.disabled = false;
+        feed.button.setAttribute('aria-checked',String(feed.enabled));
+      }
       invalidate();
-    }).catch(()=>{ /* Camera playback can continue without field overlays. */ });
+    }).catch(()=>{
+      if (trial === offset) root.classList.add('no-projection');
+    });
   }
   // The 3D clock stays independent of the media thread. Only resync a
   // genuinely stalled decoder, measuring drift across the loop boundary.
@@ -106,7 +128,7 @@ export function vision(invalidate) {
     });
   }
   function draw(time,show,fields) {
-    const hidden = !show || (preview ? !preview.naturalWidth : last == null && video.readyState<2);
+    const hidden = !show || (preview ? !preview.complete || !preview.naturalWidth : last == null && video.readyState<2);
     if (root.hidden !== hidden) root.hidden = hidden;
     if (preview && !root.hidden) {
       const sample = Math.min(19,Math.floor(time*5));
