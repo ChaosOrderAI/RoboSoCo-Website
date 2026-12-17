@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RoboSoCo · 人形机器人足球仿真与评测平台</title>
-<meta name="description" content="让不同机型的人形机器人组队踢球。结合机器人的第一视角、场外回放和裁判记录，评测控球、传接与团队协作。">
+<title>RoboSoCo · 纯视觉感知的人形机器人足球仿真与评测平台</title>
+<meta name="description" content="每台机器人只通过自己的相机感知球场。同步查看 K1 和 T2 的第一视角与场外回放，观察它们如何传球和接应。">
 <meta name="theme-color" content="#f8fafc">
 <link rel="canonical" href="https://chaosorderai.github.io/RoboSoCo-Website/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RoboSoCo">
 <meta property="og:url" content="https://chaosorderai.github.io/RoboSoCo-Website/">
-<meta property="og:title" content="RoboSoCo · 人形机器人足球仿真与评测平台">
-<meta property="og:description" content="让不同机型的人形机器人组队踢球。结合机器人的第一视角、场外回放和裁判记录，评测控球、传接与团队协作。">
+<meta property="og:title" content="RoboSoCo · 纯视觉感知的人形机器人足球仿真与评测平台">
+<meta property="og:description" content="每台机器人只通过自己的相机感知球场。同步查看 K1 和 T2 的第一视角与场外回放，观察它们如何传球和接应。">
 <meta property="og:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="RoboSoCo · 人形机器人足球仿真与评测平台">
-<meta name="twitter:description" content="让不同机型的人形机器人组队踢球。结合机器人的第一视角、场外回放和裁判记录，评测控球、传接与团队协作。">
+<meta name="twitter:title" content="RoboSoCo · 纯视觉感知的人形机器人足球仿真与评测平台">
+<meta name="twitter:description" content="每台机器人只通过自己的相机感知球场。同步查看 K1 和 T2 的第一视角与场外回放，观察它们如何传球和接应。">
 <meta name="twitter:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
 <meta name="twitter:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <link rel="icon" href="./brand.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=6"></script>
+<script type="module" src="./main.js?v=7"></script>
 </head>
 <body id="top">
 <header>
@@ -47,7 +47,8 @@
 <section class="hero" aria-labelledby="title">
   <div class="mast">
     <h1 id="title"><img src="wordmark.svg" width="552" height="124" alt="RoboSoCo"></h1>
-    <p><span lang="zh">人形机器人足球仿真与评测平台</span><span lang="en">Humanoid robot soccer simulation and evaluation</span></p>
+    <p><span lang="zh"><strong>纯视觉感知</strong> · 人形机器人足球仿真与评测平台</span><span lang="en"><strong>Vision-only perception</strong> for humanoid soccer simulation and evaluation</span></p>
+    <div class="scope"><span lang="zh">每台机器人只靠自己的相机判断球和队友的位置。</span><span lang="en">Each robot sees the ball, teammates and pitch only through its own cameras.</span></div>
   </div>
   <div id="world" class="world">
     <picture class="backdrop">
@@ -57,6 +58,18 @@
     <div id="stage" aria-label="Interactive 3D replay" tabindex="0">
       <div id="tagA" class="player-label">K1</div><div id="tagB" class="player-label">T2</div>
       <div class="field-name mono" hidden></div>
+    </div>
+    <div id="eyes" class="wide" hidden>
+      <button type="button" aria-pressed="true">
+        <span class="feed-name"><b>K1</b><span lang="zh">头部相机</span><span lang="en">Head camera</span></span>
+        <canvas width="160" height="120" aria-label="K1 RGB"></canvas>
+        <span class="feed-line"><span class="mono">RGB · 5 Hz</span><span lang="zh">视野投影</span><span lang="en">Field of view</span></span>
+      </button>
+      <button type="button" aria-pressed="true">
+        <span class="feed-name"><b>T2</b><span lang="zh">头部相机</span><span lang="en">Head camera</span></span>
+        <canvas width="160" height="120" aria-label="T2 RGB"></canvas>
+        <span class="feed-line"><span class="mono">RGB · 5 Hz</span><span lang="zh">视野投影</span><span lang="en">Field of view</span></span>
+      </button>
     </div>
     <div class="stage-notes wide">
       <div class="stage-copy"><h2 id="viewTitle"><span lang="zh">双人传接球</span><span lang="en">Two-robot passing</span></h2><p class="mono" id="sourceNote">K1 × T2　 /　 3D REPLAY</p></div>
@@ -170,8 +183,8 @@
       <tr><td>G1</td><td>Unitree</td><td>29</td><td><span lang="zh">头部与胸部</span><span lang="en">Head &amp; chest</span></td></tr>
     </tbody>
   </table>
-  <p lang="zh">双人专项中，K1 和 T2 分别在独立进程中决策，只使用本机头部 RGB、本体感知、身份和时钟，关闭通信。裁判从场外核对每次足触和控稳。</p>
-  <p lang="en">In the paired passing test, K1 and T2 run separately with head RGB, proprioception, identity, a clock and no radio. A separate referee checks contact and control.</p>
+  <p lang="zh">双人专项中，K1 和 T2 分别在独立进程中决策，仅通过各自的头部 RGB 相机感知球场，机器人之间关闭通信。关节、足底和惯性传感器提供自身运动状态。裁判从场外核对每次足触和控稳。</p>
+  <p lang="en">In the paired passing test, K1 and T2 run separately with no radio. Only head RGB conveys the field scene. Joint, foot and inertial sensors report the robot’s own motion. A separate referee checks contact and control.</p>
   <p lang="zh">首屏的 K1、T2、球场和足球来自同一份 MuJoCo 传球场景。单场视图加载原始网格，设备播放较慢时采用 Studio 的轻量版本，暂停可查看完整细节。多场视图用同源远景网格循环展示仿真回放。</p>
   <p lang="en">The K1, T2, pitch and ball come from the same MuJoCo passing scene. Single-pitch views load the original meshes. On slower devices, playback uses Studio’s lighter meshes and restores full detail when paused. The multi-pitch view repeats recorded plays using Studio’s distance meshes.</p>
   <p><a class="link" href="https://github.com/BoosterRobotics/booster_assets/tree/12a97516f57469078707afb587a5f84c1cb110d1">Booster Robotics · K1 / T2</a> · <a class="link" href="lib/BOOSTER-LICENSE.txt">BSD-3-Clause</a></p>

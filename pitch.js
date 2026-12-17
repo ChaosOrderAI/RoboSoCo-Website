@@ -1,4 +1,5 @@
 import * as T from './lib/three.module.min.js';
+import {vision} from './vision.js';
 import {loadPlayers} from './players.js?v=3';
 import {loadScenery} from './scenery.js';
 
@@ -60,6 +61,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   const high = createPair(), one = new T.Group(), many = new T.Group();
   one.add(pitch,high,football);
   scene.add(one,many);
+  const updateVision = vision(one,invalidate);
 
   const dx = 11.75, dy = 8.75;
   const trials = [0,80,-80,200,-200];
@@ -164,7 +166,8 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       span = Math.max(2.44,3.9/aspect);
     } else {
       center.z = top ? 0 : -.38;
-      span = Math.max((projectedWidth+1.85)/aspect,
+      const room = width>900 ? Math.min(.54,1690/width*.54) : 1;
+      span = Math.max((projectedWidth+1.85)/(aspect*room),
         depth*sine(elevation)+(top?1.25:1.9));
     }
     const f = transition ? clamp((now-transition.start)/680,0,1) : 1;
@@ -222,6 +225,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       project(labels[0],point.x+sample[0],point.y+sample[1],1.02,top?20:7);
       project(labels[1],point.x+sample[2],point.y+sample[3],1.39,top?20:7);
     }
+    updateVision(offset(active),time,one.visible && !transition && !chasing && !grid);
     renderer.render(scene,camera);
     return !!transition;
   }

@@ -217,6 +217,7 @@ function fallback() {
   playing = false;
   viewer = null;
   panel.className = 'wide hero-panel fallback';
+  $('#eyes').hidden = true;
   world.classList.remove('ready');
   world.classList.add('unavailable');
   mode = 'single';
@@ -227,7 +228,7 @@ function fallback() {
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=4'),
+    import('./pitch.js?v=5'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
   viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback);
@@ -264,7 +265,7 @@ async function loadWorld() {
 
 const titleZh = document.title;
 function translate() {
-  document.title = tr(titleZh,'RoboSoCo · Humanoid Robot Soccer Simulation and Evaluation');
+  document.title = tr(titleZh,'RoboSoCo · Vision-Only Field Perception for Humanoid Soccer');
   showStudio();
   showKitChapter();
   describeWorld();
