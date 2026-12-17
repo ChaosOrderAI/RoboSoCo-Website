@@ -40,15 +40,15 @@ function footprint(color) {
 
 export function vision(group, invalidate) {
   const root = document.querySelector('#eyes');
-  const feeds = Array.from(root.querySelectorAll('button'),(button,i) => {
+  const feeds = Array.from(root.querySelectorAll('.feed'),(feed,i) => {
+    const button = feed.querySelector('.projection');
     const field = footprint(i ? 0xffae24 : 0x338bff);
     group.add(field);
     button.onclick = () => {
-      button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+      button.setAttribute('aria-checked',String(button.getAttribute('aria-checked')!=='true'));
       invalidate();
     };
-    const label = button.querySelector('.mono');
-    return {button,field,label,hd:label.textContent,ctx:button.querySelector('canvas').getContext('2d',{alpha:false})};
+    return {button,field,enlarge:feed.querySelector('.enlarge'),ctx:feed.querySelector('canvas').getContext('2d',{alpha:false})};
   });
   // One side-by-side frame keeps both heads on the same simulation step.
   // Eight seconds of 60 fps footage cover four simulation seconds.
@@ -89,7 +89,6 @@ export function vision(group, invalidate) {
     preview = new Image();
     preview.onload = invalidate;
     preview.src = new URL('media/eyes-'+key(trial)+'.jpg',import.meta.url);
-    for (const {label} of feeds) label.textContent = 'RGB · 5 Hz';
     invalidate();
   }
   video.addEventListener('error',usePreview);
@@ -97,9 +96,11 @@ export function vision(group, invalidate) {
     pause();
     trial = offset;
     views = last = preview = undefined;
-    for (const {label,hd} of feeds) label.textContent = hd;
     const file = 'media/head-' + key(offset);
-    video.src = new URL(file+'.mp4',import.meta.url);
+    video.src = new URL(file+'-small.mp4',import.meta.url);
+    feeds.forEach(({enlarge},i) => {
+      enlarge.dataset.src = new URL(file+(i ? '-t2' : '-k1')+'.mp4',import.meta.url);
+    });
     fetch(new URL(file+'.json',import.meta.url)).then(r=>r.json()).then(data=>{
       if (trial !== offset) return;
       views = data;
@@ -139,7 +140,7 @@ export function vision(group, invalidate) {
     }
     const snapshot = views?.[last];
     feeds.forEach(({button,field},i) => {
-      field.visible = !root.hidden && !!snapshot && button.getAttribute('aria-pressed')==='true';
+      field.visible = !root.hidden && !!snapshot && button.getAttribute('aria-checked')==='true';
       if (!field.visible) return;
       const u = field.material.uniforms;
       u.eye.value.fromArray(snapshot[i]);

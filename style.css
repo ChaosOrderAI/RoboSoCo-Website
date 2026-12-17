@@ -226,27 +226,43 @@ th{color:var(--mid);font-weight:500;font-size:13px}
 .mast strong{font-weight:650;color:var(--blue)}
 .scope{margin:10px auto 0;color:var(--mid);font-size:clamp(13px,1vw,16px);line-height:1.5}
 #eyes{position:absolute;inset:0 0 5%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-#eyes button{--team:#1745eb;pointer-events:auto;width:17.5%;text-align:left;display:grid;gap:9px}
-#eyes button+button{--team:#b65603}
-#tagB{--color:#b65603}
-.feed-name,.feed-line{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:550}
+#eyes .feed{--team:#1745eb;pointer-events:auto;width:17.5%}
+#eyes .feed+.feed,#tagB{--team:#b65603;--color:#b65603}
+.enlarge{display:grid;gap:9px;width:100%;text-align:left;cursor:zoom-in}
+.feed-name,.projection{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:550}
 .feed-name b{color:var(--team);font:800 18px var(--headline)}
-#eyes canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:6px;box-shadow:0 4px 16px #18264a12}
-.feed-line{justify-content:space-between;color:var(--mid);font-size:12px}
-.feed-line [lang]:before{content:"";display:inline-block;border:1px solid currentColor;width:8px;height:8px;margin-right:6px;border-radius:2px}
-#eyes [aria-pressed=true] .feed-line [lang]{color:var(--team)}
-#eyes [aria-pressed=true] .feed-line [lang]:before{background:currentColor}
-#eyes button:hover [lang]{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:1120px){.feed-line,.feed-line .mono{font-size:10px}.feed-line{gap:2px}}
+.frame{position:relative;overflow:hidden;border-radius:6px;box-shadow:0 4px 16px #18264a12}
+.frame canvas{display:block;width:100%;height:auto}
+.expand{position:absolute;right:7px;bottom:7px;color:white;background:#101117bf;border-radius:4px;font-size:12px;padding:3px 7px}
+.enlarge:hover .expand,.enlarge:focus-visible .expand{background:var(--team)}
+.projection{justify-content:space-between;width:100%;min-height:42px;color:var(--mid);font-size:13px}
+.projection:after{content:"";width:32px;height:18px;border-radius:10px;background:radial-gradient(circle at 9px 50%,white 6px,transparent 7px) #8a909b}
+.projection[aria-checked=true]:after{background:radial-gradient(circle at 23px 50%,white 6px,transparent 7px) var(--team)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#cameraDialog{width:min(94vw,calc((94svh - 110px)*4/3),1440px);background:#11141b;color:white;border-radius:12px}
+.head-bar .tabs{width:auto;margin:0}
+.head-bar{white-space:nowrap;display:flex;gap:14px;align-items:center;padding:6px 14px;font-size:14px}
+.head-bar .tabs button{height:32px;padding:0 15px}
+.head-bar .tabs button:hover,#cameraDialog .toggle:hover,#cameraDialog #speed:hover{background:#313847}
+.head-bar .tabs button[aria-pressed=true]{background:white;color:var(--ink)}
+.head-player video{width:100%;height:auto;aspect-ratio:4/3;cursor:pointer;background:#000}
+.head-player .transport{--mid:#c1c8d4;padding:6px 10px;--range-color:#78a2ff;--rule:#414858}
+.head-player [role=status]{position:absolute;inset:45% 0 auto;text-align:center}
+@media(max-width:480px),(max-height:450px){
+ .head-bar{gap:6px;font-size:12px;padding:3px 8px}
+ .head-bar .tabs button{padding:0 10px}
+ .head-player .transport{padding:3px;gap:4px}
+ .head-player .close{font-size:12px}
+}
+@media(max-height:360px){#headTitle{position:absolute;width:1px;height:1px;overflow:hidden}}
 @media(max-width:900px){
  .world{min-height:clamp(440px,63svh,640px);--eye-h:clamp(150px,24svh,225px)}
  .world:not([data-view=array]):not([data-view=chase]) #stage{bottom:calc(var(--eye-h) + 66px)}
  #eyes{inset:auto 0 68px;justify-content:center;gap:5%;height:var(--eye-h)}
- #eyes button{width:min(46%,calc((var(--eye-h) - 45px)*1.3333));gap:5px}
+ #eyes .feed{width:min(46%,calc((var(--eye-h) - 54px)*1.3333))}
+ .enlarge{gap:4px}.projection{font-size:12px;min-height:36px}.expand{font-size:10px;bottom:4px;right:4px;padding:2px 5px}
  .feed-name{font-size:12px}.feed-name b{font-size:15px}
  .scope{font-size:12px;max-width:28em;margin-top:6px}
- .feed-line .mono{font-size:9px;letter-spacing:-.04em}
- .feed-line [lang]:before{width:6px;height:6px;margin-right:4px}
 }
 @media(max-width:480px){
  .chapters{gap:5px;margin-top:12px}

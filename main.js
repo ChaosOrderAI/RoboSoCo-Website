@@ -98,12 +98,14 @@ function resolveReplayLink() {
 }
 
 // Start each replay independently. Two players can share a phone screen.
+const cameraDialog = $('#cameraDialog');
+const closeup = cameraDialog.querySelector('video');
 const players = clips.map(clip => clip.querySelector('video'));
 const inView = new Set();
 const playbackThreshold = .2;
 function syncReplay(video) {
   if (document.pictureInPictureElement === video) return;
-  if (document.hidden || !inView.has(video)) {
+  if (document.hidden || cameraDialog.open || !inView.has(video)) {
     video.pause();
     return;
   }
@@ -192,9 +194,70 @@ function describeWorld() {
   labelPlay($('#motion'),playing);
   select('mode',mode);
 }
+// Share the four-second timeline. HD is decoded only while inspecting a head.
+const transport = $('.hero-panel .transport');
+const feeds = all('#eyes .enlarge');
+const headKeys = ['k1','t2'];
+function playCloseup() {
+  closeup.playbackRate = rate*2;
+  if (!playing || document.hidden) {
+    closeup.pause();
+    return;
+  }
+  closeup.play().catch(error=>{
+    if (error.name==='AbortError' || !cameraDialog.open) return;
+    playing = false;
+    labelPlay($('#motion'),false);
+  });
+}
+function openCamera(index) {
+  const feed = feeds[index];
+  if (cameraDialog.open && closeup.src===feed.dataset.src) return;
+  if (!cameraDialog.open) {
+    viewer.suspend();
+    cameraDialog.querySelector('.head-player').append(transport);
+    cameraDialog.showModal();
+    inView.forEach(syncReplay);
+  } else if (closeup.readyState) {
+    time = closeup.currentTime/2;
+  }
+  select('camera',headKeys[index]);
+  closeup.ariaLabel = headKeys[index].toUpperCase()+' '+tr('头部相机','Head camera');
+  cameraDialog.querySelector('[role=status]').hidden = true;
+  closeup.poster = feed.querySelector('canvas').toDataURL('image/jpeg',.9);
+  closeup.defaultPlaybackRate = rate*2;
+  closeup.src = feed.dataset.src;
+  closeup.currentTime = Math.min(time*2,7.999);
+  playCloseup();
+}
+feeds.forEach((feed,i)=>feed.onclick = ()=>openCamera(i));
+all('[data-camera]').forEach((tab,i)=>tab.onclick = ()=>openCamera(i));
+closeup.onclick = ()=>$('#motion').click();
+closeup.onerror = ()=>{
+  if (!cameraDialog.open) return;
+  playing = false;
+  labelPlay($('#motion'),false);
+  cameraDialog.querySelector('[role=status]').hidden = false;
+};
+closeup.ontimeupdate = () => {
+  if (!cameraDialog.open || closeup.seeking || !closeup.readyState) return;
+  time = closeup.currentTime/2;
+  setProgress($('#scrub'),$('#clock'),time);
+};
+cameraDialog.addEventListener('close',()=>{
+  if (closeup.readyState || closeup.seeking) time = closeup.currentTime/2;
+  closeup.pause();
+  closeup.removeAttribute('src');
+  closeup.removeAttribute('poster');
+  closeup.load();
+  panel.insertBefore(transport,$('.try'));
+  inView.forEach(syncReplay);
+  last = 0;
+  requestDraw();
+});
 function render(now) {
   angleFrame = 0;
-  if (!visible || document.hidden || !viewer) return;
+  if (!visible || document.hidden || !viewer || cameraDialog.open) return;
   const dt = last ? Math.min((now - last) / 1000,.25) : 0;
   last = now;
   const running = playing && !viewer.dragging();
@@ -220,7 +283,7 @@ function changeMode(next, index = field) {
 }
 function fallback() {
   playing = false;
-  viewer?.pauseVision();
+  viewer?.suspend();
   viewer = null;
   panel.className = 'wide hero-panel fallback';
   $('#eyes').hidden = true;
@@ -234,7 +297,7 @@ function fallback() {
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=6'),
+    import('./pitch.js?v=7'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
   viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback);
@@ -251,24 +314,33 @@ async function loadWorld() {
     playing = !playing;
     last = 0;
     labelPlay($('#motion'),playing);
-    requestDraw();
+    if (cameraDialog.open) playCloseup();
+    else requestDraw();
   };
-  cycleSpeed($('#speed'),r => { rate = r; });
+  cycleSpeed($('#speed'),r => {
+    rate = r;
+    if (cameraDialog.open) closeup.playbackRate = rate*2;
+  });
   $('#scrub').oninput = e => {
     playing = false;
     labelPlay($('#motion'),false);
     time = Number(e.target.value) / 1000;
+    if (cameraDialog.open) {
+      closeup.pause();
+      closeup.currentTime = Math.min(time*2,7.999);
+    }
     setProgress($('#scrub'),$('#clock'),time);
     requestDraw();
   };
   new IntersectionObserver(([entry]) => {
     last = 0;
     visible = entry.isIntersecting;
-    if (!visible) viewer?.pauseVision();
+    if (!visible) viewer?.suspend();
     requestDraw();
   }).observe(world);
   document.addEventListener('visibilitychange',() => {
-    if (document.hidden) viewer?.pauseVision();
+    if (cameraDialog.open) return playCloseup();
+    if (document.hidden) viewer?.suspend();
     last = 0;
     requestDraw();
   });

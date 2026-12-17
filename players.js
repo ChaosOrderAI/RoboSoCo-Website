@@ -99,9 +99,9 @@ async function geometry(level) {
   return g;
 }
 
-export async function loadPlayers({progressive=false}={}) {
-  const [raw,grid,initial] = await Promise.all([
-    bytes('./players.bin?v=3'),geometry('grid'),geometry(progressive?'high':'native')
+export async function loadPlayers() {
+  const [raw,grid] = await Promise.all([
+    bytes('./players.bin?v=3'),geometry('grid')
   ]);
   const [k1,t2,w,h] = new Uint16Array(raw,0,4);
   const kitSize = 3*w*h*4;
@@ -114,10 +114,11 @@ export async function loadPlayers({progressive=false}={}) {
   map.generateMipmaps = true;
   map.needsUpdate = true;
   const material = new T.MeshPhongMaterial({vertexColors:true,map,shininess:24,specular:0x1c1d21});
-  let full = progressive ? null : initial, loading;
-  function createPair({low=false}={}) {
+  const levels = {grid};
+  const requests = new Map();
+  function createPair() {
     const group = new T.Group();
-    const mesh = new T.SkinnedMesh(low ? grid : initial,material);
+    const mesh = new T.SkinnedMesh(grid,material);
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -142,16 +143,21 @@ export async function loadPlayers({progressive=false}={}) {
       }
       return group;
     };
-    group.detail = native => {
-      if (!low) mesh.geometry = native && full ? full : initial;
+    group.detail = level => {
+      mesh.geometry = levels[level] || grid;
       return mesh.geometry.name;
     };
     group.dispose = () => skeleton.dispose();
     return group;
   }
-  createPair.loadNative = () => loading ??= geometry('native').then(g => { full = g; });
+  createPair.load = level => {
+    if (!requests.has(level)) {
+      requests.set(level,geometry(level).then(mesh => { levels[level] = mesh; }));
+    }
+    return requests.get(level);
+  };
   createPair.dispose = () => {
-    for (const g of new Set([grid,initial,full])) g?.dispose();
+    for (const g of Object.values(levels)) g.dispose();
     map.dispose();
     material.dispose();
   };

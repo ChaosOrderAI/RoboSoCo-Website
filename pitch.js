@@ -1,6 +1,6 @@
 import * as T from './lib/three.module.min.js';
-import {vision} from './vision.js?v=2';
-import {loadPlayers} from './players.js?v=3';
+import {vision} from './vision.js?v=3';
+import {loadPlayers} from './players.js?v=4';
 import {loadScenery} from './scenery.js';
 
 const clamp = T.MathUtils.clamp, mix = T.MathUtils.lerp;
@@ -26,13 +26,14 @@ function place(group, geometry, material, x=0, y=0, z=0) {
 
 export async function stadium(stage, records, invalidate, enter, fallback) {
   const [createPair,{pitch,football,poseBall}] = await Promise.all([
-    loadPlayers({progressive:true}),loadScenery()
+    loadPlayers(),loadScenery()
   ]);
   const renderer = new T.WebGLRenderer({antialias:true,alpha:true});
   const canvas = renderer.domElement;
   canvas.addEventListener('webglcontextlost', fallback);
   stage.prepend(canvas);
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(23,1,.1,450);
@@ -42,7 +43,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   const sun = new T.DirectionalLight(0xfffbf6,2.15);
   sun.position.set(4,-5,8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536,1536);
+  sun.shadow.mapSize.set(1024,1024);
   sun.shadow.bias = -.0002;
   sun.shadow.normalBias = .003;
   Object.assign(sun.shadow.camera,{left:-7,right:7,bottom:-7,top:7,near:.1,far:22});
@@ -83,7 +84,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       many.add(instances);
     }
     cells.forEach((v,i) => {
-      const team = models[i] = createPair({low:true});
+      const team = models[i] = createPair();
       team.position.copy(v);
       team.children[0].castShadow = false;
       const ball = balls[i] = football.clone();
@@ -100,7 +101,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     width = stage.clientWidth;
     height = stage.clientHeight || 1;
     aspect = width/height;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, width<720 ? 2 : 1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, width<720 ? 2 : 1.5,Math.sqrt(1450000/(width*height))));
     renderer.setSize(width,height,false);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
@@ -140,10 +141,10 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     node.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px) translate(-50%,-100%)';
   }
   const sine = Math.sin, cosine = Math.cos;
-  // Studio's high and grid meshes are generated from the same CAD files.
-  // Swap in all source faces after download. On slow devices use Studio's
-  // playback detail while moving, restoring the full mesh on pause.
-  let nativeStarted = false, slowFrames = 0, lastFull = 0;
+  // Avoid uploading the original CAD meshes while playing or scrubbing.
+  let detailTimer, settled = false, highStarted = false;
+  let previousTime, previousYaw, previousElevation;
+  let shadowTime = -1, shadowField, shadowDetail;
   function render(time, now, playing=false) {
     const grid = mode === 'array', chasing = mode === 'chase', top = mode === 'top';
     const point = cells[active];
@@ -193,15 +194,29 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
 
     many.visible = grid || !!(transition?.grid && pose.span>span*1.2);
     one.visible = !many.visible;
-    if (one.visible && !nativeStarted) {
-      nativeStarted = true;
-      createPair.loadNative().then(invalidate).catch(() => { stage.dataset.native = 'unavailable'; });
+    const inspecting = !playing && !drag && !transition && one.visible;
+    if (!inspecting || time!==previousTime || yaw!==previousYaw || elevation!==previousElevation) {
+      clearTimeout(detailTimer);
+      detailTimer = null;
+      settled = false;
     }
-    if (lastFull && playing && now-lastFull > 60 && now-lastFull < 900) slowFrames++;
-    const useFull = !drag && !transition && (!playing || slowFrames<3);
-    const detail = many.visible ? 'grid' : high.detail(useFull);
-    lastFull = playing && detail==='native' ? now : 0;
-    stage.dataset.detail = detail;
+    previousTime = time;
+    previousYaw = yaw;
+    previousElevation = elevation;
+    if (inspecting && !settled && !detailTimer) {
+      detailTimer = setTimeout(()=>{
+        settled = true;
+        createPair.load('native').then(invalidate).catch(() => { stage.dataset.native = 'unavailable'; });
+      },400);
+    }
+    // Studio's distance meshes suffice at pitch scale. Load the closer
+    // view only on a tracking shot and reserve full CAD for inspection.
+    if (chasing && !highStarted) {
+      highStarted = true;
+      createPair.load('high').then(invalidate).catch(() => { stage.dataset.high = 'unavailable'; });
+    }
+    const detail = many.visible ? 'grid' : high.detail(settled ? 'native' : chasing ? 'high' : 'grid');
+    if (stage.dataset.detail !== detail) stage.dataset.detail = detail;
     if (many.visible) {
       for (let i=0;i<32;i++) {
         const base = grid ? time : arrayTime(active,time);
@@ -210,7 +225,14 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     }
     sun.target.position.copy(point);
     sun.position.set(4,-5,8).add(point);
-    renderer.shadowMap.autoUpdate = one.visible;
+    // Orbiting the camera does not change the light or the shadow casters.
+    if (one.visible && (active!==shadowField || detail!==shadowDetail ||
+        Math.abs(time-shadowTime) >= (playing ? 1/30 : .0001))) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowTime = time;
+      shadowField = active;
+      shadowDetail = detail;
+    }
     highlight.visible = grid && hovered>=0;
     badge.hidden = !highlight.visible;
     if (highlight.visible) {
@@ -297,5 +319,10 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     }
     return cameras.sync(offset(active),time,rate);
   }
-  return {render,go,localTime,arrayTime,syncTime,pauseVision:cameras.pause,dragging:() => !!drag};
+  function suspend() {
+    clearTimeout(detailTimer);
+    detailTimer = null;
+    cameras.pause();
+  }
+  return {render,go,localTime,arrayTime,syncTime,suspend,dragging:() => !!drag};
 }
