@@ -28,7 +28,13 @@ write('kickoff.bin',packed);
 
 assert.equal(exec('esbuild',['--version'],{encoding:'utf8'}).trim(),'0.25.12');
 exec('esbuild',['pitch.js','--bundle','--format=esm','--target=es2022','--minify','--supported:template-literal=false','--outfile=pitch.bundle.js']);
+// Ship the small UI controller with the document so slow connections can
+// use the page even before the optional 3D bundle finishes downloading.
+const app = exec('esbuild',['main.js','--bundle','--format=esm','--target=es2022','--minify','--external:./pitch.bundle.js*'],{encoding:'utf8'});
+assert(!/<\/script/i.test(app));
 const html = read('index.html','utf8')
+  .replace(/(<img id="brand-mark" src=")[^"]+"/,'$1data:image/svg+xml;base64,'+read('brand.svg').toString('base64')+'"')
+  .replace(/<script id="site-app" type="module">[\s\S]*?<\/script>/,()=>'<script id="site-app" type="module">'+app+'</script>')
   .replace(/<style id="site-style">[\s\S]*?<\/style>/,()=>'<style id="site-style">\n'+read('style.css','utf8')+'</style>')
   .replace(/(<h1 id="title"><img src=")[^"]+"/,'$1data:image/svg+xml;base64,'+read('wordmark.svg').toString('base64')+'"');
 write('index.html',html);
