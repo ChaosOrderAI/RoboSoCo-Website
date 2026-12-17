@@ -4,17 +4,7 @@ export const offset = i => trials[i%trials.length];
 
 // Start the default preview while the document and stylesheet are in flight.
 // Hand the very same decoder to the viewer so there is no second range request.
-let warmed, initialized = false;
-export function warmPreview() {
-  if (initialized || warmed) return;
-  warmed = document.createElement('video');
-  warmed.muted = warmed.playsInline = true;
-  warmed.preload = 'auto';
-  warmed.src = new URL('media/head-0-small.mp4?v=2',import.meta.url);
-}
-
 export function vision(invalidate) {
-  initialized = true;
   const root = document.querySelector('#eyes');
   const feeds = Array.from(root.querySelectorAll('.feed'),(feed,i) => {
     const button = feed.querySelector('.projection');
@@ -27,8 +17,8 @@ export function vision(invalidate) {
   });
   // One side-by-side frame keeps both heads on the same simulation step.
   // Camera transforms are recorded at 120 Hz, previews at 60 Hz.
-  const video = warmed || document.createElement('video');
-  warmed = null;
+  const video = window.roboSoCoPreview || document.createElement('video');
+  delete window.roboSoCoPreview;
   video.playsInline = video.muted = video.loop = true;
   const fps = 60;
   let trial, views, last, preview, running = false;

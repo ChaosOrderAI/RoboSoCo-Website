@@ -1,4 +1,4 @@
-import {vision,offset} from './vision.js?v=6';
+import {vision,offset} from './vision.js?v=7';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -145,7 +145,7 @@ const posters = new IntersectionObserver(entries=>{
     target.poster = target.dataset.poster;
     posters.unobserve(target);
   }
-}, {rootMargin:'160px'});
+});
 players.forEach(video=>posters.observe(video));
 const inView = new Set();
 const playbackThreshold = .2;
@@ -332,7 +332,9 @@ function render(now) {
   // Use the presentation timestamp. Neither video decoding nor a dropped
   // WebGL submission should advance or rewind the spectator camera.
   if (playing && last) time = (time + Math.max(0,now-last)/1000) % 4;
-  last = now;
+  // Do not seek past the first camera keyframe before anything is visible.
+  // Once either stream starts, the original playback clock runs independently.
+  last = viewer || !document.getElementById('eyes').hidden ? now : 0;
   const show = mode === 'chase';
   if (show) cameras.sync(offset(field),time,playing);
   if (!viewer) cameras.draw(time,show);
@@ -369,11 +371,8 @@ function fallback() {
 }
 
 async function loadWorld() {
-  const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=12'),
-    fetch('media/trajectories.json').then(r => r.json())
-  ]);
-  viewer = await stadium(stage,records,requestDraw,i => changeMode('chase',i),fallback,cameras);
+  const {stadium} = await import('./pitch.bundle.js?v=1');
+  viewer = await stadium(stage,requestDraw,i => changeMode('chase',i),fallback,cameras);
   viewer.go(mode,field,true);
   if (!cameraDialog.open) viewer.render(time,performance.now(),!reduced.matches);
   world.classList.add('ready');

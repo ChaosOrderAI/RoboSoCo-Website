@@ -1,5 +1,6 @@
 import * as T from './lib/three.module.min.js';
-import {offset} from './vision.js?v=6';
+import {offset} from './vision.js?v=7';
+import {unpack} from './kickoff.mjs';
 import {loadPlayers} from './players.js?v=6';
 import {loadScenery} from './scenery.js?v=2';
 
@@ -104,12 +105,23 @@ function frameMeter(note) {
   };
 }
 
-export async function stadium(stage, records, invalidate, enter, fallback, cameras) {
-  const [createPair,{pitch,football,poseBall}] = await Promise.all([
-    loadPlayers(),loadScenery()
-  ]);
+export async function stadium(stage, invalidate, enter, fallback, cameras) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:true});
+  // Create the context while the preloaded scene and motion streams arrive.
+  // Keep the cover intact until both are ready to render.
   const canvas = renderer.domElement;
+  const [{createPair,records},{pitch,football,poseBall}] = await Promise.all([
+    fetch(new URL('./kickoff.bin?v=1',import.meta.url)).then(async response => {
+      if (!response.ok) throw new Error('Missing kickoff data');
+      const {raw,gridData,records} = unpack(await response.arrayBuffer());
+      return {createPair:await loadPlayers(raw,gridData),records};
+    }),
+    loadScenery()
+  ]).catch(error => {
+    renderer.dispose();
+    throw error;
+  });
+  if (renderer.getContext().isContextLost()) throw new Error('WebGL unavailable');
   canvas.addEventListener('webglcontextlost', fallback);
   stage.prepend(canvas);
   renderer.shadowMap.enabled = true;
@@ -211,10 +223,15 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     renderer.setPixelRatio(Math.min(devicePixelRatio, width<720 ? 2 : 1.5,Math.sqrt(1450000/(width*height))));
     renderer.setSize(width,fullHeight,false);
     camera.setViewOffset(width,height,0,-headroom,width,fullHeight);
-    invalidate();
   }
   fit();
-  const resize = new ResizeObserver(fit);
+  // Leave the last frame intact while the pitch is offscreen. Changing
+  // drawing-buffer size and drawing its replacement must happen together.
+  let resizePending = false;
+  const resize = new ResizeObserver(() => {
+    resizePending = true;
+    invalidate();
+  });
   resize.observe(stage);
   resize.observe(mast);
   let active = 0, mode = 'chase', hovered = -1, drag, transition;
@@ -287,6 +304,10 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     return level;
   }
   function render(time, now, playing=false) {
+    if (resizePending) {
+      resizePending = false;
+      fit();
+    }
     const eligible = playing && !transition && mode === 'chase';
     while (pending.length) {
       if (playing && gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED) {
