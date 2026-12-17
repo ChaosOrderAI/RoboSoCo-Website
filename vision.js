@@ -10,7 +10,7 @@ export function warmPreview() {
   warmed = document.createElement('video');
   warmed.muted = warmed.playsInline = true;
   warmed.preload = 'auto';
-  warmed.src = new URL('media/head-0-small.mp4',import.meta.url);
+  warmed.src = new URL('media/head-0-small.mp4?v=2',import.meta.url);
 }
 
 export function vision(invalidate) {
@@ -25,16 +25,16 @@ export function vision(invalidate) {
     return {button,enlarge:feed.querySelector('.enlarge'),ctx:feed.querySelector('canvas').getContext('2d',{alpha:false})};
   });
   // One side-by-side frame keeps both heads on the same simulation step.
-  // Eight seconds of 60 fps footage cover four simulation seconds.
+  // Camera transforms are recorded at 120 Hz, previews at 60 Hz.
   const video = warmed || document.createElement('video');
   warmed = null;
   video.playsInline = video.muted = video.loop = true;
-  const stretch = 2, fps = 60;
+  const fps = 60;
   let trial, views, last, preview, running = false;
   // Paint the pair on video presentation, independently of 3D draw cost.
   function paint(seconds) {
     if (root.hidden || preview || video.readyState<2 || video.seeking) return;
-    const frame = Math.min(4*stretch*fps-1,Math.floor(seconds*fps+.0001));
+    const frame = Math.min(4*fps-1,Math.floor(seconds*fps+.0001));
     if (frame === last) return;
     feeds.forEach(({ctx},i) => {
       const {width,height} = ctx.canvas;
@@ -73,11 +73,11 @@ export function vision(invalidate) {
     views = last = preview = undefined;
     const file = 'media/head-' + key(offset);
     video.preload = "auto";
-    const src = new URL(file+'-small.mp4',import.meta.url).href;
+    const src = new URL(file+'-small.mp4?v=2',import.meta.url).href;
     if (video.src !== src) video.src = src;
     else if (video.error) usePreview();
     feeds.forEach(({enlarge},i) => {
-      enlarge.dataset.src = new URL(file+(i ? '-t2' : '-k1')+'.mp4',import.meta.url);
+      enlarge.dataset.src = new URL(file+(i ? '-t2' : '-k1')+'.mp4?v=2',import.meta.url);
     });
     fetch(new URL(file+'.json',import.meta.url)).then(r=>r.json()).then(data=>{
       if (trial !== offset) return;
@@ -85,40 +85,42 @@ export function vision(invalidate) {
       invalidate();
     }).catch(()=>{ /* Camera playback can continue without field overlays. */ });
   }
-  // During playback the decoder owns the clock, including loop boundaries.
-  // Seek only on explicit time changes, never once per animation frame.
-  function sync(offset,time,rate) {
+  // The 3D clock stays independent of the media thread. Only resync a
+  // genuinely stalled decoder, measuring drift across the loop boundary.
+  let lastSeek = -Infinity;
+  function sync(offset,time,playing) {
     if (trial !== offset) load(offset);
-    if (preview || video.error || !video.readyState) return time;
-    if (!rate && running) pause();
-    if (!running) {
-      const target = Math.min(time*stretch,video.duration-.001);
-      if (Math.abs(video.currentTime-target)>.001) video.currentTime = target;
-      if (!rate) return time;
-      running = true;
-      video.play().catch(error=>{
-        if (error.name !== 'AbortError' && running && trial === offset) usePreview();
-      });
+    if (preview || video.error || !video.readyState || video.seeking) return;
+    if (!playing && running) pause();
+    const diff = Math.abs(video.currentTime-time);
+    const drift = Math.min(diff,Math.abs(4-diff));
+    const now = performance.now();
+    if ((!running && drift > .008) || (drift > .15 && now-lastSeek > 1000 && video.readyState >= 3)) {
+      video.currentTime = time;
+      lastSeek = now;
     }
-    if (video.playbackRate !== rate*stretch) video.playbackRate = rate*stretch;
-    return Math.min(video.currentTime,video.duration-.001)/stretch;
+    if (!playing || running) return;
+    running = true;
+    video.play().catch(error=>{
+      if (error.name !== 'AbortError' && running && trial === offset) usePreview();
+    });
   }
   function draw(time,show,fields) {
     const hidden = !show || (preview ? !preview.naturalWidth : last == null && video.readyState<2);
     if (root.hidden !== hidden) root.hidden = hidden;
     if (preview && !root.hidden) {
       const sample = Math.min(19,Math.floor(time*5));
-      const frame = sample*stretch*fps/5;
+      const frame = sample*fps/5;
       if (last !== frame) feeds.forEach(({ctx},i)=>{
         const n = sample*2+i;
         ctx.drawImage(preview,(n%4)*160,Math.floor(n/4)*120,160,120,0,0,ctx.canvas.width,ctx.canvas.height);
       });
       last = frame;
     } else if (!running || !video.requestVideoFrameCallback || last == null) {
-      paint(time*stretch);
+      paint(time);
     }
     if (!fields) return;
-    const snapshot = views?.[last];
+    const snapshot = views?.[last*2];
     fields.forEach((field,i) => {
       const {button} = feeds[i];
       field.visible = !root.hidden && !!snapshot && button.getAttribute('aria-checked')==='true';

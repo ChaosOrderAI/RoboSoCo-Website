@@ -1,4 +1,4 @@
-import {vision,offset} from './vision.js?v=4';
+import {vision,offset} from './vision.js?v=5';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -8,37 +8,13 @@ const tr = (zh, en) => document.documentElement.lang === 'en' ? en : zh;
 
 const pressed = (el, value) => el.setAttribute('aria-pressed', String(value));
 function select(key, value) {
-  for (const b of all('[data-' + key + ']')) pressed(b, b.dataset[key] === String(value));
+  for (const b of all('button[data-' + key + ']')) pressed(b, b.dataset[key] === String(value));
 }
 function remember(key, value, hash = location.hash) {
   if (value == null) params.delete(key);
   else params.set(key, value);
   history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + hash);
 }
-const scrub = $('#scrub'), clock = $('#clock');
-function setProgress(time) {
-  // At half speed, multiple refreshes can land on one 10 ms slider step.
-  const ms = Math.round(time*100)*10;
-  if (scrub.valueAsNumber !== ms) scrub.valueAsNumber = ms;
-  const label = (ms/1000).toFixed(2) + ' / 4.00 s';
-  if (clock.textContent === label) return;
-  scrub.style.setProperty('--at', ms/40 + '%');
-  clock.textContent = label;
-}
-function labelPlay(button, playing) {
-  pressed(button, playing);
-  button.ariaLabel = playing ? tr('暂停', 'Pause') : tr('播放', 'Play');
-}
-function cycleSpeed(button, onChange) {
-  const rates = [.5, 1, .25];
-  let i = 0;
-  button.onclick = () => {
-    i = (i + 1) % rates.length;
-    button.textContent = rates[i] + '×';
-    onChange(rates[i]);
-  };
-}
-
 function menu(open) {
   $('#menu').setAttribute('aria-expanded', String(open));
   $('#nav').classList.toggle('open', open);
@@ -80,7 +56,7 @@ function showStudio() {
   $('#studioCopy').textContent = tr(zh, en);
   select('view', view);
 }
-all('[data-view]').forEach(b => b.onclick = () => { view = Number(b.dataset.view); showStudio(); });
+all('#studio [data-view]').forEach(b => b.onclick = () => { view = Number(b.dataset.view); showStudio(); });
 $('#fleetOpen').onclick = () => $('#fleet').showModal();
 $('#zoom').onclick = () => {
   studioVisible = true;
@@ -196,17 +172,11 @@ for (const button of chapters) {
 kitFilm.addEventListener('timeupdate', showKitChapter);
 
 // The viewer replays recorded poses. It does not run a simulator in the browser.
-const world = $('#world'), stage = $('#stage'), panel = $('.hero-panel');
-let viewer, visible = false, playing = !reduced.matches, rate = .5, time = reduced.matches ? 1.42 : 0;
-let mode = 'single', field = 0, angleFrame = 0, last = 0;
-const modes = {
-  single:['双人传接球','Two-robot passing'],
-  array:['多场回放','Multi-pitch replay'],
-  chase:['跟随足球','Ball tracking'],
-  top:['俯看接应路线','Passing lanes']
-};
+const world = $('#world'), stage = $('#stage');
+let viewer, visible = false, time = reduced.matches ? 1.42 : 0;
+let mode = params.get('view') === 'array' ? 'array' : 'chase';
+let field = 0, angleFrame = 0, last = 0;
 const cameras = vision(requestDraw);
-if (Object.hasOwn(modes,params.get('view'))) mode = params.get('view');
 const requested = Number(params.get('field'));
 if (Number.isInteger(requested) && requested>=1 && requested<=32) field = requested - 1;
 
@@ -217,31 +187,20 @@ function suspendWorld() {
 function describeWorld() {
   const grid = mode === 'array';
   world.dataset.view = mode;
-  $('#viewTitle').textContent = tr(...modes[mode]);
-  $('#sourceNote').textContent = grid ? tr('仿真回放','RECORDED PLAYS') : 'K1 × T2　/　3D REPLAY';
-  $('#hint').textContent = grid ? tr('选择一块球场','Choose a pitch') : tr('拖动旋转球场','Drag to orbit');
-  if (world.classList.contains('unavailable')) {
-    $('#sourceNote').textContent = 'K1 × T2';
-    $('#hint').textContent = tr('下方查看视频','Watch replays below');
-  }
+  $('#views').ariaLabel = tr('球场视角','Pitch view');
+  $('[data-mode="chase"]').title = tr('追踪球','Follow ball');
+  $('[data-mode="array"]').title = tr('多场','Multiple pitches');
   stage.ariaLabel = grid ? tr('方向键选择球场，回车进入','Choose a pitch with arrow keys, Enter to open') : tr('拖动或用方向键旋转','Drag or use arrow keys to rotate');
-  labelPlay($('#motion'),playing);
+  stage.title = grid ? tr('选择一块球场','Choose a pitch') : tr('拖动旋转球场','Drag to orbit');
   select('mode',mode);
 }
-// Share the four-second timeline. HD is decoded only while inspecting a head.
-const transport = $('.hero-panel .transport');
+// The overview, paired feeds and full-size cameras all run at real time.
 const feeds = all('#eyes .enlarge');
 const headKeys = ['k1','t2'];
 function playCloseup() {
-  closeup.playbackRate = rate*2;
-  if (!playing || document.hidden) {
-    closeup.pause();
-    return;
-  }
+  if (document.hidden) return closeup.pause();
   closeup.play().catch(error=>{
-    if (error.name==='AbortError' || !cameraDialog.open) return;
-    playing = false;
-    labelPlay($('#motion'),false);
+    if (error.name !== 'AbortError' && cameraDialog.open) cameraDialog.querySelector('[role=status]').hidden = false;
   });
 }
 function openCamera(index) {
@@ -249,42 +208,30 @@ function openCamera(index) {
   if (cameraDialog.open && closeup.src===feed.dataset.src) return;
   if (!cameraDialog.open) {
     suspendWorld();
-    cameraDialog.querySelector('.head-player').append(transport);
     cameraDialog.showModal();
     inView.forEach(syncReplay);
   } else if (closeup.readyState) {
-    time = closeup.currentTime/2;
+    time = closeup.currentTime % 4;
   }
   select('camera',headKeys[index]);
   closeup.ariaLabel = headKeys[index].toUpperCase()+' '+tr('头部相机','Head camera');
   cameraDialog.querySelector('[role=status]').hidden = true;
   closeup.poster = feed.querySelector('canvas').toDataURL('image/jpeg',.9);
-  closeup.defaultPlaybackRate = rate*2;
   closeup.src = feed.dataset.src;
-  closeup.currentTime = Math.min(time*2,7.999);
+  closeup.currentTime = time;
   playCloseup();
 }
 feeds.forEach((feed,i)=>feed.onclick = ()=>openCamera(i));
 all('[data-camera]').forEach((tab,i)=>tab.onclick = ()=>openCamera(i));
-closeup.onclick = ()=>$('#motion').click();
 closeup.onerror = ()=>{
-  if (!cameraDialog.open) return;
-  playing = false;
-  labelPlay($('#motion'),false);
-  cameraDialog.querySelector('[role=status]').hidden = false;
-};
-closeup.ontimeupdate = () => {
-  if (!cameraDialog.open || closeup.seeking || !closeup.readyState) return;
-  time = closeup.currentTime/2;
-  setProgress(time);
+  if (cameraDialog.open) cameraDialog.querySelector('[role=status]').hidden = false;
 };
 cameraDialog.addEventListener('close',()=>{
-  if (closeup.readyState || closeup.seeking) time = closeup.currentTime/2;
+  if (closeup.readyState || closeup.seeking) time = closeup.currentTime % 4;
   closeup.pause();
   closeup.removeAttribute('src');
   closeup.removeAttribute('poster');
   closeup.load();
-  panel.insertBefore(transport,$('.try'));
   inView.forEach(syncReplay);
   last = 0;
   requestDraw();
@@ -292,99 +239,61 @@ cameraDialog.addEventListener('close',()=>{
 function render(now) {
   angleFrame = 0;
   if (!visible || document.hidden || cameraDialog.open || world.classList.contains('unavailable')) return;
-  const dt = last ? Math.min((now - last) / 1000,.25) : 0;
+  const playing = !reduced.matches;
+  // Use the presentation timestamp. Neither video decoding nor a dropped
+  // WebGL submission should advance or rewind the spectator camera.
+  if (playing && last) time = (time + Math.max(0,now-last)/1000) % 4;
   last = now;
-  // Orbit gestures only change the spectator camera, never the replay clock.
-  if (playing) time = (time + dt * rate) % 4;
-  const show = mode === 'single' || mode === 'top';
-  if (show) time = cameras.sync(offset(field),time,playing ? rate : 0);
+  const show = mode === 'chase';
+  if (show) cameras.sync(offset(field),time,playing);
   if (!viewer) cameras.draw(time,show);
   const moving = viewer?.render(time,now,playing);
-  setProgress(time);
   if (moving || playing) requestDraw();
 }
 function requestDraw() {
   if (!angleFrame && visible && !document.hidden) angleFrame = requestAnimationFrame(render);
 }
 function changeMode(next, index = field) {
-  if (next === 'array' || next === 'chase') cameras.pause();
+  if (next === mode && index === field) return;
+  if (next === 'array') cameras.pause();
   if (mode === 'array') time = viewer.localTime(index,time);
   if (next === 'array') time = viewer.arrayTime(index,time);
   field = index;
   mode = next;
-  remember('view',mode === 'single' ? null : mode,'');
+  remember('view',mode === 'chase' ? null : mode,'');
   remember('field',field ? field+1 : null);
   viewer.go(mode,index,reduced.matches);
   describeWorld();
   requestDraw();
 }
 function fallback() {
-  playing = false;
   suspendWorld();
   viewer = null;
-  panel.className = 'wide hero-panel fallback';
   $('#eyes').hidden = true;
   world.classList.remove('ready');
   world.classList.add('unavailable');
-  mode = 'single';
-  describeWorld();
   stage.removeAttribute('tabindex');
   stage.replaceChildren();
 }
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=10'),
+    import('./pitch.js?v=11'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
-  viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback,cameras);
-  if (mode !== 'single' || field) viewer.go(mode,field,true);
-  if (!cameraDialog.open) viewer.render(time,performance.now(),playing);
+  viewer = await stadium(stage,records,requestDraw,i => changeMode('chase',i),fallback,cameras);
+  viewer.go(mode,field,true);
+  if (!cameraDialog.open) viewer.render(time,performance.now(),!reduced.matches);
   world.classList.add('ready');
-  panel.classList.remove('loading');
   describeWorld();
   all('[data-mode]').forEach(b => b.onclick = () => changeMode(b.dataset.mode));
 }
 
 function startPlayback() {
-  const motion = $('#motion');
-  // A browser can suppress the next synthesized click immediately after a
-  // swipe. Handle a stationary single tap once, leaving scroll and pinch alone.
-  let tap;
-  motion.addEventListener('touchstart', e => {
-    tap = e.touches.length === 1 ? e.touches[0] : null;
-  }, {passive:true});
-  motion.addEventListener('touchcancel', () => { tap = null; });
-  motion.addEventListener('touchend', e => {
-    const start = tap, end = e.changedTouches[0];
-    tap = null;
-    if (!start || e.touches.length || !e.cancelable || start.identifier !== end.identifier ||
-        Math.hypot(start.clientX-end.clientX,start.clientY-end.clientY)>8) return;
-    e.preventDefault();
-    motion.click();
-  }, {passive:false});
-  motion.onclick = () => {
-    playing = !playing;
+  reduced.addEventListener('change',()=>{
     last = 0;
-    labelPlay($('#motion'),playing);
-    if (cameraDialog.open) playCloseup();
-    else requestDraw();
-  };
-  cycleSpeed($('#speed'),r => {
-    rate = r;
-    if (cameraDialog.open) closeup.playbackRate = rate*2;
-  });
-  $('#scrub').oninput = e => {
-    playing = false;
-    labelPlay($('#motion'),false);
-    time = Number(e.target.value) / 1000;
-    if (cameraDialog.open) {
-      closeup.pause();
-      closeup.currentTime = Math.min(time*2,7.999);
-    }
-    setProgress(time);
     requestDraw();
-  };
+  });
   document.addEventListener('visibilitychange',() => {
     if (cameraDialog.open) return playCloseup();
     if (document.hidden) suspendWorld();
@@ -399,8 +308,6 @@ function translate() {
   showStudio();
   showKitChapter();
   describeWorld();
-  $('#scrub').ariaLabel = tr('回放时间','Replay time');
-  $('#speed').title = tr('切换播放速度','Playback speed');
   $('#nav').ariaLabel = tr('章节','Sections');
 }
 $('#language').onclick = () => {

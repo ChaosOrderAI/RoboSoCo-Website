@@ -1,11 +1,30 @@
 import * as T from './lib/three.module.min.js';
-import {offset} from './vision.js?v=4';
+import {offset} from './vision.js?v=5';
 import {loadPlayers} from './players.js?v=6';
-import {loadScenery} from './scenery.js';
+import {loadScenery} from './scenery.js?v=2';
 
 const clamp = T.MathUtils.clamp, mix = T.MathUtils.lerp;
 const WIDTH = 11.04, HEIGHT = 8.12;
 const V = T.Vector3;
+
+// Filter only the spectator target. Preserve every recorded contact and
+// pose. A cosine window over the circular track pans back through the cut
+// instead of snapping across the field when the four-second trial restarts.
+function trackingPath(frames) {
+  const radius = 19;
+  return Array.from({length:100},(_,i)=>{
+    const target = new V();
+    let weight = 0;
+    for (let k=-radius;k<=radius;k++) {
+      const [ax,ay,bx,by,x,y] = frames[(i+k+100)%100];
+      const w = 1+Math.cos(Math.PI*k/radius);
+      target.x += w*(x*.44+(ax+bx)*.28);
+      target.y += w*(y*.44+(ay+by)*.28);
+      weight += w;
+    }
+    return target.multiplyScalar(1/weight);
+  });
+}
 const flat = map => new T.MeshBasicMaterial({map});
 function texture(w,h,draw) {
   const canvas = document.createElement('canvas');
@@ -130,16 +149,31 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   const shift = i => (i*1.31)%4;
   const localTime = (i,t) => (t+shift(i))%4;
   const arrayTime = (i,t) => (t+4-shift(i))%4;
-  const origin = i => new V((i%8-3.5)*dx,(1.5-Math.floor(i/8))*dy,0);
-  const cells = Array.from({length:32},(_,i) => origin(i));
+  const cells = Array.from({length:32},() => new V());
+  const matrix = new T.Matrix4();
   const models = [], balls = [];
+  let columns;
+  function arrange(count) {
+    if (columns === count) return;
+    columns = count;
+    cells.forEach((v,i) => {
+      v.set((i%columns-(columns-1)/2)*dx, ((32/columns-1)/2-Math.floor(i/columns))*dy,0);
+      models[i]?.position.copy(v);
+    });
+    for (const mesh of many.children) {
+      if (!mesh.isInstancedMesh) continue;
+      cells.forEach((v,i)=>mesh.setMatrixAt(i,matrix.makeTranslation(v).multiply(mesh.userData.local)));
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+  }
   // Batch repeated scenery. Only allocate the lower-detail teams on demand.
   function buildArray() {
     if (models.length) return;
-    const matrix = new T.Matrix4();
     for (const part of pitch.children) {
       const instances = new T.InstancedMesh(part.geometry,part.material,32);
       part.updateMatrix();
+      instances.userData.local = part.matrix;
       cells.forEach((v,i) => instances.setMatrixAt(i,matrix.makeTranslation(v).multiply(part.matrix)));
       many.add(instances);
     }
@@ -152,7 +186,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
       many.add(team, ball);
     });
   }
-  const labels = ['#tagA','#tagB'].map(id => stage.querySelector(id));
+  const tracks = new Map();
   const badge = stage.querySelector('.field-name');
   const highlight = place(scene,new T.PlaneGeometry(WIDTH,HEIGHT),
     new T.MeshBasicMaterial({color:0x89ccff,transparent:true,opacity:.28,depthWrite:false}));
@@ -161,6 +195,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     width = stage.clientWidth;
     height = stage.clientHeight || 1;
     aspect = width/height;
+    arrange(width < 620 ? 4 : 8);
     renderer.setPixelRatio(Math.min(devicePixelRatio, width<720 ? 2 : 1.5,Math.sqrt(1450000/(width*height))));
     renderer.setSize(width,height,false);
     camera.aspect = aspect;
@@ -169,17 +204,15 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   }
   fit();
   new ResizeObserver(fit).observe(stage);
-  let active = 0, mode = 'single', hovered = -1, drag, transition;
-  let yaw = .24, elevation = width<780 ? .77 : .48;
+  let active = 0, mode = 'chase', hovered = -1, drag, transition;
+  let yaw = .76, elevation = .39;
   const center = new V(), position = new V();
   const pose = {yaw,elevation,span:0,center:new V()};
-  const sample = new Array(7);
   function update(team, ball, i, t) {
     const n = Math.min(99,Math.floor(t*25)), f = t*25-n;
     const key = offset(i), frames = records[key];
     team.pose(key,t);
-    for (let j=0;j<7;j++) sample[j] = mix(frames[n][j],frames[n+1][j],f);
-    ball.position.set(sample[4],sample[5],sample[6]);
+    ball.position.fromArray(frames[n],4).lerp(position.fromArray(frames[n+1],4),f);
     poseBall(ball,key,t);
     if (team !== high) ball.position.add(cells[i]);
   }
@@ -191,8 +224,8 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     hovered = -1;
     drag = null;
     mode = next;
-    yaw = mode === 'chase' ? .76 : mode === 'single' ? .24 : 0;
-    elevation = mode === 'top' ? Math.PI/2-.0001 : mode === 'array' ? .87 : mode === 'chase' ? .39 : width<780 ? .77 : .48;
+    yaw = mode === 'array' ? 0 : .76;
+    elevation = mode === 'array' ? .87 : .39;
   }
   function project(node,x,y,z,margin) {
     position.set(x,y,z).project(camera);
@@ -201,9 +234,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     node.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px) translate(-50%,-100%)';
   }
   const sine = Math.sin, cosine = Math.cos;
-  // Avoid uploading the original CAD meshes while playing or scrubbing.
-  let detailTimer, settled = false, highStarted = false;
-  let previousTime, previousYaw, previousElevation;
+  let highStarted = false;
   let shadowTime = -1, shadowField, shadowDetail;
   // Avoid queuing stale poses while the GPU is still drawing a previous
   // frame. The video clock and pointer events stay on the browser timeline.
@@ -244,7 +275,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     return level;
   }
   function render(time, now, playing=false) {
-    const eligible = playing && !transition && (mode === 'single' || mode === 'top');
+    const eligible = playing && !transition && mode === 'chase';
     while (pending.length) {
       if (playing && gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED) {
         if (pending.length >= 2) {
@@ -256,30 +287,25 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
       gl.deleteSync(pending.shift());
     }
     sampleLoad(now,eligible,false);
-    const grid = mode === 'array', chasing = mode === 'chase', top = mode === 'top';
+    const grid = mode === 'array';
     const point = cells[active];
     one.position.copy(point);
-    update(high, football, active, grid ? localTime(active,time) : time);
-    center.copy(point);
-    const a = Math.abs(sine(yaw)), b = Math.abs(cosine(yaw));
-    const projectedWidth = WIDTH*b+HEIGHT*a, depth = WIDTH*a+HEIGHT*b;
     const mobile = width<780;
     let span;
     if (grid) {
       center.set(0,0,.14);
-      if (mobile) elevation = 1.38;
-      span = Math.max(38,(mobile ? 99 : 113)/aspect);
-    } else if (chasing) {
-      // Keep both players in shot as the ball crosses the centre line.
-      center.x += sample[4]*.55 + (sample[0]+sample[2])*.225;
-      center.y += sample[5]*.55 + (sample[1]+sample[3])*.225;
-      center.z = .68;
-      span = Math.max(2.44,3.9/aspect);
+      // Portrait displays use four columns and eight rows for larger touch targets.
+      elevation = mobile || aspect < 1.9 ? 1.38 : .87;
+      span = columns === 4 ? Math.max(93,52/aspect) : Math.max(42,(mobile ? 99 : 113)/aspect);
     } else {
-      center.z = top ? 0 : -.38;
-      const room = width>900 ? Math.min(.54,1690/width*.54) : 1;
-      span = Math.max((projectedWidth+1.85)/(aspect*room),
-        depth*sine(elevation)+(top?1.25:1.9));
+      update(high, football, active, time);
+      const key = offset(active);
+      if (!tracks.has(key)) tracks.set(key,trackingPath(records[key]));
+      const path = tracks.get(key), frame = time*25, i = Math.floor(frame);
+      center.lerpVectors(path[i],path[(i+1)%100],frame-i).add(point);
+      center.z = .60;
+      // Keep room for the paired camera previews on either side.
+      span = Math.max(2.44,(width>900 ? 6.45 : 4.45)/aspect);
     }
     const f = transition ? clamp((now-transition.start)/680,0,1) : 1;
     const ease = f*f*(3-2*f);
@@ -304,32 +330,11 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
 
     many.visible = grid || !!(transition?.grid && pose.span>span*1.2);
     one.visible = !many.visible;
-    const inspecting = !playing && !drag && !transition && one.visible;
-    if (!inspecting || time!==previousTime || yaw!==previousYaw || elevation!==previousElevation) {
-      clearTimeout(detailTimer);
-      detailTimer = null;
-      settled = false;
-    }
-    previousTime = time;
-    previousYaw = yaw;
-    previousElevation = elevation;
-    if (inspecting && !settled && !detailTimer) {
-      detailTimer = setTimeout(()=>{
-        settled = true;
-        createPair.load('native').then(invalidate).catch(() => { stage.dataset.native = 'unavailable'; });
-      },400);
-    }
-    // Studio's distance meshes suffice at pitch scale. Load the closer
-    // view only on a tracking shot and reserve full CAD for inspection.
-    if (chasing && !highStarted) {
+    if (!grid && !highStarted) {
       highStarted = true;
       createPair.load('high').then(invalidate).catch(() => { stage.dataset.high = 'unavailable'; });
     }
-    let level = settled ? 'native' : chasing ? 'high' : 'grid';
-    if (limited && eligible && !many.visible) {
-      // Include the near side of the play, not just the pitch centre.
-      level = wideDetail(canvas.height/pose.span * dist/Math.max(1,dist-4));
-    }
+    const level = limited && canvas.height/pose.span <= 215 ? 'grid' : 'high';
     const detail = many.visible ? 'grid' : high.detail(level);
     if (stage.dataset.detail !== detail) stage.dataset.detail = detail;
     if (many.visible) {
@@ -344,9 +349,9 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     }
     sun.target.position.copy(point);
     sun.position.set(4,-5,8).add(point);
-    // Orbiting the camera does not change the light or the shadow casters.
-    if (one.visible && (active!==shadowField || detail!==shadowDetail ||
-        Math.abs(time-shadowTime) >= (playing ? 1/30 : .0001))) {
+    // A stale shadow map reprojects old limbs onto the current pose.
+    // Refresh on the same submitted frames as the moving geometry.
+    if (one.visible && (active!==shadowField || detail!==shadowDetail || time!==shadowTime)) {
       renderer.shadowMap.needsUpdate = true;
       shadowTime = time;
       shadowField = active;
@@ -360,13 +365,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
       badge.textContent = '#' + String(hovered+1).padStart(2,'0');
       project(badge,q.x,q.y,0,8);
     }
-    if (!one.visible || transition || chasing) {
-      labels.forEach(label => label.style.visibility = 'hidden');
-    } else {
-      project(labels[0],point.x+sample[0],point.y+sample[1],1.02,top?20:7);
-      project(labels[1],point.x+sample[2],point.y+sample[3],1.39,top?20:7);
-    }
-    cameras.draw(time,one.visible && !transition && !chasing && !grid,fields);
+    cameras.draw(time,!grid && !transition,fields);
     renderer.render(scene,camera);
     meter?.(playing ? now : null);
     if (playing) pending.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0));
@@ -429,15 +428,14 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     if (!dir) return;
     e.preventDefault();
     if (mode==='array') {
-      hovered = hovered<0 ? active : (hovered+dir[0]+8*dir[1]+32)%32;
+      const step = dir[0]+columns*dir[1];
+      hovered = hovered<0 ? active : (hovered+step+32)%32;
       invalidate();
     } else orbit(dir[0]*.15,-dir[1]*.1);
   };
   function suspend() {
     meter?.(null);
     windowStart = undefined;
-    clearTimeout(detailTimer);
-    detailTimer = null;
   }
   return {render,go,localTime,arrayTime,suspend};
 }

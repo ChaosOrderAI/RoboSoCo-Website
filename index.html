@@ -22,12 +22,12 @@
 <meta name="twitter:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
 <meta name="twitter:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <link rel="icon" href="./brand.svg">
-<link rel="preload" as="style" href="style.css?v=10">
+<link rel="preload" as="style" href="style.css?v=11">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
-<link rel="modulepreload" href="vision.js?v=4">
+<link rel="modulepreload" href="vision.js?v=5">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=13"></script>
+<script type="module" src="./main.js?v=14"></script>
 <script>
   // Overlap the initial module chain with model downloads on overview visits.
   // A link directly to a replay or Studio should skip all of these requests.
@@ -37,13 +37,13 @@
     cover.as = 'image';
     cover.fetchPriority = 'high';
     cover.href = matchMedia('(max-width:760px)').matches
-      ? 'media/overview-small.jpg?v=3' : 'media/overview.jpg?v=3';
+      ? 'media/overview-small.jpg?v=4' : 'media/overview.jpg?v=4';
     document.head.append(cover);
     if (!document.hidden && !/[?&](view|field)=/.test(location.search)) {
-      import('./vision.js?v=4').then(module => module.warmPreview());
+      import('./vision.js?v=5').then(module => module.warmPreview());
     }
-    for (const href of ['pitch.js?v=10','lib/three.module.min.js','lib/three.core.min.js',
-                        'players.js?v=6','scenery.js','lib/meshopt_decoder.module.js',
+    for (const href of ['pitch.js?v=11','lib/three.module.min.js','lib/three.core.min.js',
+                        'players.js?v=6','scenery.js?v=2','lib/meshopt_decoder.module.js',
                         'players.bin?v=3','models/grid.bin','scenery.bin','media/trajectories.json']) {
       const hint = document.createElement('link');
       hint.href = href;
@@ -58,7 +58,7 @@
     }
   }
 </script>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body id="top">
 <header>
@@ -84,11 +84,10 @@
   </div>
   <div id="world" class="world">
     <picture class="backdrop">
-      <source media="(max-width: 760px)" srcset="media/overview-small.jpg?v=3">
-      <img src="media/overview.jpg?v=3" alt="K1 × T2 · RoboSoCo" fetchpriority="high">
+      <source media="(max-width: 760px)" srcset="media/overview-small.jpg?v=4">
+      <img src="media/overview.jpg?v=4" alt="K1 × T2 · RoboSoCo" fetchpriority="high">
     </picture>
     <div id="stage" aria-label="Interactive 3D replay" tabindex="0">
-      <div id="tagA" class="player-label">K1</div><div id="tagB" class="player-label">T2</div>
       <div class="field-name mono" hidden></div>
     </div>
     <div id="eyes" class="wide" hidden>
@@ -112,24 +111,13 @@
       </div>
     </div>
     <div class="stage-notes wide">
-      <div class="stage-copy"><h2 id="viewTitle"><span lang="zh">双人传接球</span><span lang="en">Two-robot passing</span></h2><p class="mono" id="sourceNote">K1 × T2　 /　 3D REPLAY</p></div>
-      <div id="hint"><span lang="zh">拖动旋转球场</span><span lang="en">Drag to orbit</span></div>
+      <div id="views" class="tabs" role="group">
+        <button data-mode="chase" aria-pressed="true"><span lang="zh">近</span><span lang="en">Near</span></button>
+        <button data-mode="array" aria-pressed="false"><span lang="zh">远</span><span lang="en">Far</span></button>
+      </div>
+      <span id="sourceNote" class="mono"></span>
+      <a class="try" href="#film"><span lang="zh">观看仿真回放</span><span lang="en">Watch replays</span><span aria-hidden="true">↘</span></a>
     </div>
-  </div>
-  <div class="wide hero-panel loading">
-    <div id="views" class="tabs">
-      <button data-mode="single" aria-pressed="true"><span lang="zh">单场</span><span lang="en">Pitch</span></button>
-      <button data-mode="chase" aria-pressed="false"><span lang="zh">追踪球</span><span lang="en">Follow ball</span></button>
-      <button data-mode="top" aria-pressed="false"><span lang="zh">俯视</span><span lang="en">Top view</span></button>
-      <button data-mode="array" aria-pressed="false"><span lang="zh">多场</span><span lang="en">Multi-pitch</span></button>
-    </div>
-    <div class="transport">
-      <button id="motion" aria-label="Pause" class="toggle" aria-pressed="true"><b></b></button>
-      <input type="range" min="0" max="4000" step="10" value="0" id="scrub" aria-label="3D replay time">
-      <output class="mono" id="clock" for="scrub">0.00 / 4.00 s</output>
-      <button id="speed" class="mono">0.5×</button>
-    </div>
-    <a class="try" href="#film"><span lang="zh">观看仿真回放</span><span lang="en">Watch replays</span><span aria-hidden="true">↘</span></a>
   </div>
 </section>
 <section id="film" class="section wrap" aria-labelledby="filmTitle">

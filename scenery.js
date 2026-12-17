@@ -74,6 +74,10 @@ export async function loadScenery() {
   }
   const meshes = await Promise.all([...layers].map(async ([name,items]) => {
     const map = items[0].map ? await loadMap(read(Uint8Array,items[0].map)) : null;
+    // Suppress subpixel grass and net shimmer in moving oblique views.
+    if (map && (name === 'turf' || name === 'net')) {
+      map.anisotropy = 8;
+    }
     const options = {vertexColors:true,map};
     let material;
     if (name === 'led') material = new T.MeshBasicMaterial(options);
