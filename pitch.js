@@ -1,5 +1,6 @@
 import * as T from './lib/three.module.min.js';
-import {offset} from './vision.js?v=6';
+import {offset} from './vision.js?v=7';
+import {unpack} from './kickoff.mjs';
 import {loadPlayers} from './players.js?v=6';
 import {loadScenery} from './scenery.js?v=2';
 
@@ -104,12 +105,23 @@ function frameMeter(note) {
   };
 }
 
-export async function stadium(stage, records, invalidate, enter, fallback, cameras) {
-  const [createPair,{pitch,football,poseBall}] = await Promise.all([
-    loadPlayers(),loadScenery()
-  ]);
+export async function stadium(stage, invalidate, enter, fallback, cameras) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:true});
+  // Create the context while the preloaded scene and motion streams arrive.
+  // Keep the cover intact until both are ready to render.
   const canvas = renderer.domElement;
+  const [{createPair,records},{pitch,football,poseBall}] = await Promise.all([
+    fetch(new URL('./kickoff.bin?v=1',import.meta.url)).then(async response => {
+      if (!response.ok) throw new Error('Missing kickoff data');
+      const {raw,gridData,records} = unpack(await response.arrayBuffer());
+      return {createPair:await loadPlayers(raw,gridData),records};
+    }),
+    loadScenery()
+  ]).catch(error => {
+    renderer.dispose();
+    throw error;
+  });
+  if (renderer.getContext().isContextLost()) throw new Error('WebGL unavailable');
   canvas.addEventListener('webglcontextlost', fallback);
   stage.prepend(canvas);
   renderer.shadowMap.enabled = true;

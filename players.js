@@ -22,8 +22,8 @@ function solid({kind,s,p,q}) {
 
 // Merge rigid links for one draw call per team. Each vertex follows exactly
 // one body. CAD positions are in body coordinates, in units of 0.01 mm.
-async function geometry(level) {
-  const [buffer] = await Promise.all([bytes('./models/'+level+'.bin'),decoder.ready]);
+async function geometry(level, supplied) {
+  const [buffer] = await Promise.all([supplied || bytes('./models/'+level+'.bin'),decoder.ready]);
   const header = new DataView(buffer).getUint32(0,true);
   const parts = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,header)));
   let cursor = 4+header, count = 0, indices = 0;
@@ -113,10 +113,8 @@ function rigidLinks(material, matrices) {
   return material;
 }
 
-export async function loadPlayers() {
-  const [raw,grid] = await Promise.all([
-    bytes('./players.bin?v=3'),geometry('grid')
-  ]);
+export async function loadPlayers(raw, gridData) {
+  const grid = await geometry('grid', gridData);
   const [k1,t2,w,h] = new Uint16Array(raw,0,4);
   const kitSize = 3*w*h*4;
   const data = new Int16Array(raw,8+kitSize);
