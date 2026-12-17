@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 552 124" width="552" height="124" role="img" aria-label="RoboSoCo Logo">
+  <rect width="552" height="124" rx="14" fill="#F8FAFC"/>
+
+  <defs>
+    <radialGradient id="rs_light_ballGrad" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="56%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </radialGradient>
+    <linearGradient id="rs_light_ringGrad" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#475569"/><stop offset="35%" stop-color="#94A3B8"/><stop offset="70%" stop-color="#1E293B"/><stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <radialGradient id="rs_light_nodeHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.52"/>
+      <stop offset="38%" stop-color="#3B82F6" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rs_light_nodeCore" cx="35%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="45%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </radialGradient>
+    <radialGradient id="rs_light_ballHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="68%" stop-color="#60A5FA" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="rs_light_seamBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+    <clipPath id="rs_light_ballClip">
+      <circle cx="362.0" cy="68.0" r="28.0"/>
+    </clipPath>
+  </defs>
+
+  <g>
+    <!-- R (geometric bold sans, cap-height y=26..94) -->
+    <path fill="#0F172A" fill-rule="evenodd" d="
+      M 24 26 L 52 26 C 65.5 26 73.5 34.2 73.5 46.2 C 73.5 55.8 68.1 62.9 59.2 65.5
+      L 75.2 94 L 62.0 94 L 47.4 67.2 L 35.6 67.2 L 35.6 94 L 24 94 Z
+      M 35.6 36.6 L 35.6 56.6 L 50.8 56.6 C 57.6 56.6 61.6 52.6 61.6 46.6 C 61.6 40.6 57.6 36.6 50.8 36.6 Z
+    "/>
+
+    <!-- o (1st) -->
+    <circle cx="106" cy="68" r="21.6" fill="none" stroke="#0F172A" stroke-width="11.2"/>
+
+    <!-- b (ascender y=22..94 + flush geometric bowl) -->
+    <rect x="142.8" y="22" width="11.4" height="72" fill="#0F172A"/>
+    <circle cx="171.2" cy="68" r="21.6" fill="none" stroke="#0F172A" stroke-width="11.2"/>
+
+    <!-- o (2nd) -->
+    <circle cx="229.5" cy="68" r="21.6" fill="none" stroke="#0F172A" stroke-width="11.2"/>
+
+    <!-- S (sculpted bold geometric S, cap-height y=25..95) -->
+    <path fill="none" stroke="#0F172A" stroke-width="11.4" stroke-linecap="butt" d="
+      M 314.5 39.0
+      C 311.8 31.8 303.8 29.8 294.2 29.8
+      C 282.6 29.8 275.5 35.2 275.5 43.2
+      C 275.5 52.2 283.6 55.6 295.8 58.6
+      C 309.6 62.0 317.5 66.2 317.5 76.2
+      C 317.5 85.8 308.5 90.6 295.4 90.6
+      C 284.2 90.6 276.0 87.2 272.8 79.4
+    "/>
+
+    <!-- So's o: Silver-white geometric soccer ball with subtle electric-blue seam glow -->
+    <circle cx="362.0" cy="68.0" r="37.5" fill="url(#rs_light_ballHalo)"/>
+    <circle cx="362.0" cy="68.0" r="28.5" fill="url(#rs_light_ballGrad)"/>
+    <g clip-path="url(#rs_light_ballClip)">
+      <!-- Soft electric-blue seam glow -->
+      <g stroke="#3B82F6" stroke-width="3.6" stroke-linecap="round" opacity="0.55" filter="url(#rs_light_seamBlur)">
+        <line x1="362.00" y1="57.40" x2="362.00" y2="45.70"/><line x1="372.08" y1="64.72" x2="383.21" y2="61.11"/><line x1="368.23" y1="76.58" x2="375.11" y2="86.04"/><line x1="355.77" y1="76.58" x2="348.89" y2="86.04"/><line x1="351.92" y1="64.72" x2="340.79" y2="61.11"/>
+        <polygon points="362.00,57.40 372.08,64.72 368.23,76.58 355.77,76.58 351.92,64.72" fill="none"/>
+      </g>
+      <!-- Crisp electric-blue highlight seams -->
+      <g stroke="#7CC4FF" stroke-width="1.35" stroke-linecap="round" opacity="0.92">
+        <line x1="362.00" y1="57.40" x2="362.00" y2="45.70"/><line x1="372.08" y1="64.72" x2="383.21" y2="61.11"/><line x1="368.23" y1="76.58" x2="375.11" y2="86.04"/><line x1="355.77" y1="76.58" x2="348.89" y2="86.04"/><line x1="351.92" y1="64.72" x2="340.79" y2="61.11"/>
+      </g>
+      <!-- Outer & center classic Telstar pentagons -->
+      <polygon points="362.00,48.10 352.68,41.33 356.24,30.37 367.76,30.37 371.32,41.33" fill="#1E293B"/><polygon points="380.93,61.85 384.49,50.89 396.01,50.89 399.57,61.85 390.25,68.62" fill="#1E293B"/><polygon points="373.70,84.10 385.22,84.10 388.78,95.06 379.46,101.83 370.14,95.06" fill="#1E293B"/><polygon points="350.30,84.10 353.86,95.06 344.54,101.83 335.22,95.06 338.78,84.10" fill="#1E293B"/><polygon points="343.07,61.85 333.75,68.62 324.43,61.85 327.99,50.89 339.51,50.89" fill="#1E293B"/>
+      <polygon points="362.00,57.40 372.08,64.72 368.23,76.58 355.77,76.58 351.92,64.72" fill="#1E293B" stroke="#7CC4FF" stroke-width="0.95" stroke-opacity="0.72"/>
+    </g>
+    <circle cx="362.0" cy="68.0" r="28.0" fill="none" stroke="#93C5FD" stroke-width="1.2" stroke-opacity="0.45"/>
+
+    <!-- C (geometric bold open circular arc, cap-height y=26..94) -->
+    <path fill="none" stroke="#0F172A" stroke-width="11.4" stroke-linecap="butt"
+          d="M 453.66 39.64 A 28.3 28.3 0 1 0 453.66 80.36"/>
+
+    <!-- Co's o: 1:1 ORGANON-inspired brushed metallic-silver orbital ring + 1 luminous electric-blue node -->
+    <circle cx="513.84" cy="51.94" r="26" fill="url(#rs_light_nodeHalo)"/>
+    <circle cx="496.0" cy="68.0" r="24.0" fill="none" stroke="url(#rs_light_ringGrad)" stroke-width="9.0"/>
+    <circle cx="513.84" cy="51.94" r="6.3" fill="url(#rs_light_nodeCore)"/>
+  </g>
+</svg>
