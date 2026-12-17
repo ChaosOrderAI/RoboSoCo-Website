@@ -47,7 +47,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1 esbuild@0.25.12
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
           PATH="$RUNNER_TEMP/qa/node_modules/.bin:$PATH" node .github/qa/build.mjs
-          git diff --exit-code --stat -- index.html pitch.bundle.js kickoff.bin
+          git diff --exit-code --stat -- index.html pitch.bundle.js kickoff.bin near-kickoff.bin variants.bin base-scenery.bin turf-a.bin turf-b.bin
           export PW_CHROME="$(command -v google-chrome)"
           "$PW_CHROME" --version
           node .github/qa/check.cjs

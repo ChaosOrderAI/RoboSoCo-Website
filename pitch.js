@@ -1,6 +1,6 @@
 import * as T from './lib/three.module.min.js';
 import {offset} from './vision.js?v=7';
-import {unpack} from './kickoff.mjs';
+import {unpack,addTracks} from './kickoff.mjs';
 import {loadPlayers} from './players.js?v=6';
 import {loadScenery} from './scenery.js?v=2';
 
@@ -105,16 +105,24 @@ function frameMeter(note) {
   };
 }
 
-export async function stadium(stage, invalidate, enter, fallback, cameras) {
+export async function stadium(stage, invalidate, enter, fallback, cameras, fullReplay) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:true});
   // Create the context while the preloaded scene and motion streams arrive.
   // Keep the cover intact until both are ready to render.
   const canvas = renderer.domElement;
-  const [{createPair,records},{pitch,football,poseBall}] = await Promise.all([
-    fetch(new URL('./kickoff.bin?v=1',import.meta.url)).then(async response => {
-      if (!response.ok) throw new Error('Missing kickoff data');
-      const {raw,gridData,records} = unpack(await response.arrayBuffer());
-      return {createPair:await loadPlayers(raw,gridData),records};
+  async function motion(file) {
+    const response = await fetch(new URL(file,import.meta.url));
+    if (!response.ok) throw new Error('Missing kickoff data');
+    return unpack(await response.arrayBuffer());
+  }
+  const completeMotion = () => motion('./kickoff.bin?v=1');
+  const poses = fullReplay ? completeMotion() : motion('./near-kickoff.bin').catch(() => {
+    fullReplay = true;
+    return completeMotion();
+  });
+  const [{createPair,records,raw},{pitch,football,poseBall}] = await Promise.all([
+    poses.then(async ({raw,gridData,records}) => {
+      return {createPair:await loadPlayers(raw,gridData),records,raw};
     }),
     loadScenery()
   ]).catch(error => {
@@ -475,5 +483,17 @@ export async function stadium(stage, invalidate, enter, fallback, cameras) {
     meter?.(null);
     windowStart = undefined;
   }
-  return {render,go,localTime,arrayTime,suspend};
+  // The pose interpolator already points at raw. Fill only the unused
+  // tracks, without changing any GPU buffers or per-frame work.
+  let variants = fullReplay ? Promise.resolve() : null;
+  function loadVariants() {
+    return variants ??= fetch(new URL('./variants.bin',import.meta.url)).then(async r=>{
+      if (!r.ok) throw new Error('Missing replay variants');
+      addTracks(raw,await r.arrayBuffer());
+    }).catch(async () => {
+      const complete = await completeMotion();
+      new Uint8Array(raw).set(new Uint8Array(complete.raw));
+    }).catch(error=>{variants = null; throw error;});
+  }
+  return {render,go,localTime,arrayTime,suspend,loadVariants};
 }

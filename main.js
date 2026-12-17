@@ -371,13 +371,37 @@ function fallback() {
 }
 
 async function loadWorld() {
-  const {stadium} = await import('./pitch.bundle.js?v=1');
-  viewer = await stadium(stage,requestDraw,i => changeMode('chase',i),fallback,cameras);
+  const {stadium} = await import('./pitch.bundle.js?v=2');
+  const fullReplay = mode === 'array' || offset(field) !== 0;
+  viewer = await stadium(stage,requestDraw,i => changeMode('chase',i),fallback,cameras,fullReplay);
   viewer.go(mode,field,true);
   if (!cameraDialog.open) viewer.render(time,performance.now(),!reduced.matches);
   world.classList.add('ready');
   describeWorld();
-  all('[data-mode]').forEach(b => b.onclick = () => changeMode(b.dataset.mode));
+  let intent = 0;
+  all('[data-mode]').forEach(b => {
+    const next = b.dataset.mode;
+    if (next === 'array') {
+      const warm = () => viewer?.loadVariants().catch(()=>{});
+      b.onpointerenter = b.onfocus = warm;
+    }
+    b.onclick = async () => {
+      const id = ++intent;
+      if (next === 'array') {
+        b.setAttribute('aria-busy','true');
+        b.title = tr('加载多场回放','Loading pitches');
+        try {
+          await viewer.loadVariants();
+          b.title = tr('多场','Multiple pitches');
+        }
+        catch {
+          b.title = tr('加载失败，点击重试','Load failed, click to retry');
+          return;
+        } finally { b.removeAttribute('aria-busy'); }
+      }
+      if (viewer && id === intent) changeMode(next);
+    };
+  });
 }
 
 function startPlayback() {
@@ -440,12 +464,14 @@ async function updateVisibility([entry]) {
   last = 0;
   if (!visible) return suspendWorld();
   if (!started) {
-    const opening = await window.roboSoCoOpening;
+    await window.roboSoCoOpening;
     if (!visible || started) return;
     started = true;
     startPlayback();
+    // Begin the shared 60 Hz stream before the dynamic import. Never
+    // gate either playback or the first camera frame on model loading.
+    if (mode === 'chase') cameras.sync(offset(field),time,!reduced.matches);
     loadWorld().catch(fallback);
-    if (opening?.preview) await opening.preview;
   }
   requestDraw();
 }
