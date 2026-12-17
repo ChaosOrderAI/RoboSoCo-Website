@@ -88,7 +88,7 @@ function showStudio() {
     studioState('loading');
     picture.src = src;
   }
-  picture.alt = 'Studio · ' + $('[data-view="' + view + '"]').innerText.slice(2).trim();
+  picture.alt = tr(zh, en);
   $('#studioCopy').textContent = tr(zh, en);
   select('view', view);
 }
