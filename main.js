@@ -460,7 +460,7 @@ addEventListener('hashchange', () => {
 });
 addEventListener('load', () => requestAnimationFrame(() => document.documentElement.classList.add('loaded')));
 
-// Direct film links skip the remaining scene requests and WebGL startup.
+// Direct film links skip optional scene requests and WebGL startup.
 let started = false;
 let lazyWorld;
 async function updateVisibility([entry]) {

@@ -69,9 +69,9 @@ async function readScene(file) {
 
 async function sceneBytes() {
   const [base,a,b] = await Promise.all([
-    readScene('./base-scenery.bin'),
+    openingBytes('opening-base', () => readScene('./base-scenery.bin')),
     openingBytes('opening-turf', () => readScene('./turf-a.bin')),
-    readScene('./turf-b.bin')
+    openingBytes('opening-turf-end', () => readScene('./turf-b.bin'))
   ]);
   return restoreScene(new Uint8Array(base),new Uint8Array(a),new Uint8Array(b));
 }

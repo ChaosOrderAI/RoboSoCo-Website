@@ -7,7 +7,7 @@ const types={html:'text/html',css:'text/css',js:'text/javascript',json:'applicat
   mp4:'video/mp4',webm:'video/webm',txt:'text/plain',bin:'application/octet-stream'};
 
 // Serve the candidate under the actual base path, including HTTP video seeking.
-function local(site,route) {
+function local(site,route,missingBase=false) {
   const request=route.request(), u=new URL(request.url());
   if(!u.href.startsWith(origin))return route.abort();
   const rel=decodeURIComponent(u.pathname.slice(new URL(origin).pathname.length))||'index.html';
@@ -18,6 +18,14 @@ function local(site,route) {
   const size=fs.statSync(file).size, range=request.headers().range;
   const headers={'Accept-Ranges':'bytes'};
   const contentType=types[path.extname(file).slice(1)]||'application/octet-stream';
+  // A missing stadium now requires both the document payload and the
+  // stand-alone recovery paths to fail. Keep blocking the recovery URLs.
+  if (missingBase && rel==='index.html') {
+    const html=fs.readFileSync(file,'utf8');
+    const body=html.replace(/<script [^>]*id="opening-base"[^>]*>[^<]*<\/script>/,'');
+    assert.notEqual(body.length,html.length,'Embedded stadium fixture not found');
+    return route.fulfill({body,contentType,headers});
+  }
   if(!range)return route.fulfill({path:file,contentType,headers});
   const m=/^bytes=(\d+)-(\d*)$/.exec(range);
   const start=m?Number(m[1]):-1, end=m?.[2]?Math.min(+m[2],size-1):size-1;
@@ -50,6 +58,7 @@ async function run(site,out,live,record) {
         c.images.push(file);
       };
       let block=true;
+      const blocked=new Set();
       p.on('pageerror',e=>c.errors.push(e.message));
       p.on('response',r=>{if(r.status()>=400)c.errors.push(r.status()+' '+r.url())});
       p.on('requestfailed',r=>{
@@ -57,7 +66,14 @@ async function run(site,out,live,record) {
         if(reason!=='net::ERR_ABORTED' && !failures[name]?.test(r.url())) c.errors.push(reason+' '+r.url());
       });
       try {
-        if(!live)await p.route('**/*',r=>block && failures[name]?.test(r.request().url()) ? r.abort() : local(site,r));
+        if(!live)await p.route('**/*',r=>{
+          const url=r.request().url();
+          if(block && failures[name]?.test(url)){
+            blocked.add(new URL(url).pathname.split('/').pop());
+            return r.abort();
+          }
+          return local(site,r,name==='field');
+        });
         await p.addInitScript(broken=>{
           if(broken){
             const get=HTMLCanvasElement.prototype.getContext;
@@ -71,6 +87,11 @@ async function run(site,out,live,record) {
         await p.goto(origin+'?lang='+lang+'&qa='+Date.now()+hash,{waitUntil:'domcontentloaded'});
         if(screens[name])await normal(p,c,snap);
         else await fault(p,name,snap,()=>{block=false});
+        if (!live && name==='field') {
+          for(const path of ['base-scenery.bin','scenery.bin']) {
+            assert(blocked.has(path),'Untested fallback '+path);
+          }
+        }
         if (!live && name==='phone') await frozenCameras(p);
         assert.equal(c.errors.length,0,c.errors.join('\n'));
         c.ok=true;
