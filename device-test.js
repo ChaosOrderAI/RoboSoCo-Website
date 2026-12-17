@@ -90,7 +90,16 @@ export function start(marks) {
       try {await navigator.clipboard.writeText(lines.join('\n'));copy.textContent='已复制'}
       catch {copy.textContent='请截图'}
     });
-    button('刷新重测',()=>location.reload());
+    button('刷新重测',()=>{
+      // Start the same near-view trial even after scrolling or changing views.
+      const url = new URL(location.href);
+      url.search = '?perf=1&lang='+(document.documentElement.lang==='en'?'en':'zh');
+      url.hash = '';
+      history.scrollRestoration = 'manual';
+      history.replaceState(null,'',url);
+      window.scrollTo({top:0,behavior:'instant'});
+      location.reload();
+    });
     button('关闭',()=>box.remove());
     box.append(bar);
   }
