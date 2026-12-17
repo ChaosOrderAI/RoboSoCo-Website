@@ -24,9 +24,9 @@
 <link rel="icon" href="./brand.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=5"></script>
+<script type="module" src="./main.js?v=6"></script>
 </head>
 <body id="top">
 <header>
@@ -105,17 +105,31 @@
       <a href="media/team.mp4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
     </video>
   </article>
-  <article id="net" class="replay" aria-labelledby="netTitle">
+  <article id="kits" class="replay" aria-labelledby="kitsTitle">
     <div class="replay-text">
-      <h3 id="netTitle"><span lang="zh">柔性球网</span><span lang="en">Flexible goal net</span></h3>
-      <p id="netNote"><span lang="zh">从球门后方观察足球撞网的瞬间。网面随球向外拉伸，随后回弹，球落回地面。</span><span lang="en">From behind the goal, watch the net stretch on impact and spring back as the ball drops.</span></p>
+      <div class="kicker" id="kitStage"></div>
+      <h3 id="kitsTitle"><span lang="zh">训练场套件</span><span lang="en">Training equipment</span></h3>
+      <div id="kitsNote">
+        <p class="active"><span lang="zh">球从蓝点出发，穿过两个橙点，滚进四个黄点围出的目标区。</span><span lang="en">The ball rolls from the blue spot, through the orange gate and into the zone marked by four yellow spots.</span></p>
+        <p><span lang="zh">四个中空标志盘依次落地。每个盘直径 18.5 厘米，高 5 厘米。</span><span lang="en">Four hollow disc cones land in a row. Each measures 18.5 cm across and stands 5 cm tall.</span></p>
+        <p><span lang="zh">两扇小球门先后落位。左侧球门净宽 1.2 米，右侧净宽 0.9 米。</span><span lang="en">Two mini goals land side by side. The left goal is 1.2 m wide and the right is 0.9 m wide.</span></p>
+        <p><span lang="zh">小球门落位后，K1 把球从两个橙点之间踢进球门。</span><span lang="en">Once the goal lands, K1 sends the ball between the orange spots and into the net.</span></p>
+      </div>
     </div>
-    <video controls playsinline muted loop preload="none" width="960" height="640" poster="media/net.jpg"
-      aria-labelledby="netTitle" aria-describedby="netNote">
-      <source src="media/net.webm" type="video/webm">
-      <source src="media/net.mp4" type="video/mp4">
-      <a href="media/net.mp4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
-    </video>
+    <div class="kit-player">
+      <video id="kitFilm" controls playsinline muted loop preload="none" width="1088" height="680" poster="media/kits.jpg"
+        aria-labelledby="kitsTitle" aria-describedby="kitsNote">
+        <source src="media/kits.webm" type="video/webm">
+        <source src="media/kits.mp4" type="video/mp4">
+        <a href="media/kits.mp4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
+      </video>
+      <div class="chapters" role="group" aria-labelledby="kitsTitle">
+        <button data-start="0" aria-controls="kitFilm" aria-current="true"><span lang="zh">彩点划区</span><span lang="en">Zones</span></button>
+        <button data-start="4" aria-controls="kitFilm"><span lang="zh">标志盘</span><span lang="en">Disc cones</span></button>
+        <button data-start="7" aria-controls="kitFilm"><span lang="zh">小球门</span><span lang="en">Mini goals</span></button>
+        <button data-start="10" aria-controls="kitFilm"><span lang="zh">K1 射门</span><span lang="en">K1 shot</span></button>
+      </div>
+    </div>
   </article>
 </section>
 <section id="studio" class="section wrap" aria-labelledby="studioTitle">

@@ -111,6 +111,14 @@ html[lang=en] .replay h3{letter-spacing:-.055em;line-height:1.09}
 html[lang=en] .replay-text p{line-height:1.55}
 .replay video{display:block;width:100%;height:auto;object-fit:contain;background:#101117;border-radius:8px}
 .replay video:focus-visible{outline:3px solid #5488ff;outline-offset:3px}
+#kitStage{margin-bottom:12px}
+#kitsNote{display:grid}
+#kitsNote p{grid-area:1/1;visibility:hidden;text-wrap:balance}
+#kitsNote .active{visibility:visible}
+.kit-player{min-width:0}
+.chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1vw,18px);margin-top:16px}
+.chapters button{border-top:2px solid var(--rule);color:var(--mid);font-size:clamp(12px,1.05vw,16px);font-weight:600;text-align:left;padding:11px 0;min-height:44px}
+.chapters button[aria-current],.chapters button:hover{border-color:var(--blue);color:var(--blue)}
 .replay.feature{display:block;scroll-margin-top:74px}
 .feature h3{font-size:clamp(46px,4.85vw,80px)}
 .feature .replay-text{display:grid;grid-template-columns:1fr .88fr;gap:6%;align-items:end;margin-bottom:clamp(26px,3vw,56px)}

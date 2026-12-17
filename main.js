@@ -85,7 +85,8 @@ const replayIds = clips.map(clip => clip.id);
 function resolveReplayLink() {
   const film = params.get('film');
   let hash = location.hash;
-  if ((!hash || hash === '#film') && replayIds.includes(film)) hash = '#' + film;
+  if ((!hash || hash === '#film') && (replayIds.includes(film) || film === 'net')) hash = '#' + film;
+  if (hash === '#net') hash = '#kits';
   if (hash === '#results') hash = '#touch';
   if (hash === '#experiment' || (!hash && params.has('offset'))) hash = '#team';
   for (const key of ['film','offset','compare']) params.delete(key);
@@ -137,6 +138,32 @@ for (const video of players) {
   video.addEventListener('leavepictureinpicture', () => syncReplay(video));
 }
 document.addEventListener('visibilitychange', () => inView.forEach(syncReplay));
+
+// The last shot starts with one second of setup before the K1 rollout.
+const kitFilm = $('#kitFilm');
+const chapters = all('#kits .chapters button');
+const notes = all('#kitsNote p');
+const kitStage = $('#kitStage');
+function showKitChapter() {
+  const time = kitFilm.currentTime;
+  const label = time >= 11 ? tr('仿真回放','Simulation replay') : tr('布置动画','Setup animation');
+  if (kitStage.textContent !== label) kitStage.textContent = label;
+  const active = chapters.findLastIndex(button => time >= Number(button.dataset.start));
+  if (chapters[active].hasAttribute('aria-current')) return;
+  chapters.forEach((button, i) => {
+    if (i === active) button.setAttribute('aria-current','true');
+    else button.removeAttribute('aria-current');
+    notes[i].classList.toggle('active', i === active);
+  });
+}
+for (const button of chapters) {
+  button.onclick = () => {
+    kitFilm.currentTime = Number(button.dataset.start);
+    showKitChapter();
+    syncReplay(kitFilm);
+  };
+}
+kitFilm.addEventListener('timeupdate', showKitChapter);
 
 // The viewer replays recorded poses. It does not run a simulator in the browser.
 const world = $('#world'), stage = $('#stage'), panel = $('.hero-panel');
@@ -239,6 +266,7 @@ const titleZh = document.title;
 function translate() {
   document.title = tr(titleZh,'RoboSoCo · Humanoid Robot Soccer Simulation and Evaluation');
   showStudio();
+  showKitChapter();
   describeWorld();
   $('#scrub').ariaLabel = tr('回放时间','Replay time');
   $('#speed').title = tr('切换播放速度','Playback speed');
@@ -258,7 +286,7 @@ function followLink() {
 }
 followLink();
 addEventListener('hashchange', () => {
-  if (['#experiment','#results'].includes(location.hash)) followLink();
+  if (['#experiment','#results','#net'].includes(location.hash)) followLink();
 });
 addEventListener('load', () => requestAnimationFrame(() => document.documentElement.classList.add('loaded')));
 
