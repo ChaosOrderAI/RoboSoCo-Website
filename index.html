@@ -3,19 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RoboSoCo — Robot Soccer Coordination · Chaos &amp; Order</title>
-<meta name="description" content="Explore humanoid soccer simulation and evaluation from Chaos &amp; Order. Inspect a pass in 3D, change the receiver’s timing and compare the results.">
+<title>RoboSoCo · 人形机器人足球仿真与评测平台</title>
+<meta name="description" content="让不同机型的人形机器人组队踢球。结合机器人的第一视角、场外回放和裁判记录，评测控球、传接与团队协作。">
 <meta name="theme-color" content="#f8fafc">
-<meta property="og:title" content="RoboSoCo · Robot Soccer Coordination">
-<meta property="og:description" content="Explore a humanoid soccer pass in 3D and compare five recorded runs.">
-<meta property="og:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/test/0.jpg">
+<link rel="canonical" href="https://chaosorderai.github.io/RoboSoCo-Website/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="RoboSoCo">
+<meta property="og:url" content="https://chaosorderai.github.io/RoboSoCo-Website/">
+<meta property="og:title" content="RoboSoCo · 人形机器人足球仿真与评测平台">
+<meta property="og:description" content="让不同机型的人形机器人组队踢球。结合机器人的第一视角、场外回放和裁判记录，评测控球、传接与团队协作。">
+<meta property="og:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RoboSoCo · 人形机器人足球仿真与评测平台">
+<meta name="twitter:description" content="让不同机型的人形机器人组队踢球。结合机器人的第一视角、场外回放和裁判记录，评测控球、传接与团队协作。">
+<meta name="twitter:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
+<meta name="twitter:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <link rel="icon" href="./brand.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=3"></script>
+<script type="module" src="./main.js?v=4"></script>
 </head>
 <body id="top">
 <header>
@@ -23,10 +34,8 @@
     <a class="brand" href="#top"><img src="brand.svg" alt="" width="31" height="33">Chaos &amp; Order</a>
     <nav id="nav" aria-label="Sections">
       <a href="#top"><span lang="zh">概览</span><span lang="en">Overview</span></a>
-      <a href="#studio"><span lang="zh">平台</span><span lang="en">Studio</span></a>
-      <a href="#experiment"><span lang="zh">传球实验</span><span lang="en">Experiment</span></a>
-      <a href="#film"><span lang="zh">回放</span><span lang="en">Films</span></a>
-      <a href="#results"><span lang="zh">数据</span><span lang="en">Results</span></a>
+      <a href="#film"><span lang="zh">仿真回放</span><span lang="en">Replays</span></a>
+      <a href="#studio"><span lang="zh">仿真工作台</span><span lang="en">Studio</span></a>
     </nav>
     <div class="site-tools">
       <button id="language" aria-label="切换语言 · Change language"><i>中</i><em>/</em><i>EN</i></button>
@@ -38,7 +47,7 @@
 <section class="hero" aria-labelledby="title">
   <div class="mast">
     <h1 id="title"><img src="wordmark.svg" width="552" height="124" alt="RoboSoCo"></h1>
-    <p><span lang="zh">多机异构人形足球具身仿真与评测平台</span><span lang="en">A simulation and evaluation platform for humanoid robot soccer</span></p>
+    <p><span lang="zh">人形机器人足球仿真与评测平台</span><span lang="en">Humanoid robot soccer simulation and evaluation</span></p>
   </div>
   <div id="world" class="world">
     <picture class="backdrop">
@@ -50,16 +59,16 @@
       <div class="field-name mono" hidden></div>
     </div>
     <div class="stage-notes wide">
-      <div class="stage-copy"><h2 id="viewTitle"><span lang="zh">异构双机传接</span><span lang="en">A pass between robots</span></h2><p class="mono" id="sourceNote">K1 × T2　 /　 3D REPLAY</p></div>
+      <div class="stage-copy"><h2 id="viewTitle"><span lang="zh">双人传接球</span><span lang="en">Two-robot passing</span></h2><p class="mono" id="sourceNote">K1 × T2　 /　 3D REPLAY</p></div>
       <div id="hint"><span lang="zh">拖动旋转球场</span><span lang="en">Drag to orbit</span></div>
     </div>
   </div>
   <div class="wide hero-panel loading">
     <div id="views" class="tabs">
       <button data-mode="single" aria-pressed="true"><span lang="zh">单场</span><span lang="en">Pitch</span></button>
-      <button data-mode="array" aria-pressed="false"><span lang="zh">32 场阵列</span><span lang="en">32 pitches</span></button>
       <button data-mode="chase" aria-pressed="false"><span lang="zh">追踪球</span><span lang="en">Follow ball</span></button>
       <button data-mode="top" aria-pressed="false"><span lang="zh">俯视</span><span lang="en">Top view</span></button>
+      <button data-mode="array" aria-pressed="false"><span lang="zh">多场</span><span lang="en">Multi-pitch</span></button>
     </div>
     <div class="transport">
       <button id="motion" aria-label="Pause" class="toggle" aria-pressed="true"><b></b></button>
@@ -67,108 +76,68 @@
       <output class="mono" id="clock" for="scrub">0.00 / 4.00 s</output>
       <button id="speed" class="mono">0.5×</button>
     </div>
-    <a class="try" href="#experiment"><span lang="zh">改变接应时机</span><span lang="en">Try the experiment</span><span aria-hidden="true">↘</span></a>
+    <a class="try" href="#film"><span lang="zh">观看仿真回放</span><span lang="en">Watch replays</span><span aria-hidden="true">↘</span></a>
   </div>
 </section>
-<section id="studio" class="section wrap">
-  <div class="kicker">01 &nbsp; / &nbsp; WebGL2 Studio</div>
+<section id="film" class="section wrap" aria-labelledby="filmTitle">
+  <h2 id="filmTitle" class="kicker"><span lang="zh">仿真回放</span><span lang="en">Simulation replays</span></h2>
+  <article id="touch" class="replay feature" aria-labelledby="touchTitle">
+    <div class="replay-text">
+      <h3 id="touchTitle"><span lang="zh">双相机颠球</span><span lang="en">Dual-camera juggling</span></h3>
+      <p id="touchNote"><span lang="zh">左侧是 T2 颠球的场外视角，右侧同步展示头部和腰部相机的画面。</span><span lang="en">Watch T2 juggle from the sideline on the left. The two views on the right show what its head and waist cameras see at the same instant.</span></p>
+    </div>
+    <video controls playsinline muted preload="none" width="990" height="370" poster="media/touch.jpg"
+      aria-labelledby="touchTitle" aria-describedby="touchNote">
+      <source src="media/touch.webm" type="video/webm">
+      <source src="media/touch.mp4" type="video/mp4">
+      <a href="media/touch.mp4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
+    </video>
+  </article>
+  <article id="team" class="replay" aria-labelledby="teamTitle">
+    <div class="replay-text">
+      <h3 id="teamTitle"><span lang="zh">向空当传球</span><span lang="en">Passing into space</span></h3>
+      <p id="teamNote"><span lang="zh">K1 把球传向队友前方的空当。T2 在跑动中调整步幅，赶到四个黄点之间接球。</span><span lang="en">K1 plays the ball ahead of its teammate. T2 adjusts its stride to meet the pass between the four yellow markers.</span></p>
+    </div>
+    <video controls playsinline muted preload="none" width="1152" height="648" poster="media/team.jpg"
+      aria-labelledby="teamTitle" aria-describedby="teamNote">
+      <source src="media/team.webm" type="video/webm">
+      <source src="media/team.mp4" type="video/mp4">
+      <a href="media/team.mp4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
+    </video>
+  </article>
+  <article id="net" class="replay" aria-labelledby="netTitle">
+    <div class="replay-text">
+      <h3 id="netTitle"><span lang="zh">柔性球网</span><span lang="en">Flexible goal net</span></h3>
+      <p id="netNote"><span lang="zh">从球门后方观察足球撞网的瞬间。网面随球向外拉伸，随后回弹，球落回地面。</span><span lang="en">From behind the goal, watch the net stretch on impact and spring back as the ball drops.</span></p>
+    </div>
+    <video controls playsinline muted preload="none" width="960" height="640" poster="media/net.jpg"
+      aria-labelledby="netTitle" aria-describedby="netNote">
+      <source src="media/net.webm" type="video/webm">
+      <source src="media/net.mp4" type="video/mp4">
+      <a href="media/net.mp4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
+    </video>
+  </article>
+</section>
+<section id="studio" class="section wrap" aria-labelledby="studioTitle">
   <div class="lede">
-    <h2><span lang="zh">从一脚传球到<br>整支球队。</span><span lang="en">From one pass<br>to a whole team.</span></h2>
-    <div><p lang="zh">换一位队友，球还能传到脚下吗？在 RoboSoCo 里，四款人形机器人可以混合组队。用 MuJoCo 和 NVIDIA Warp 并行仿真，在浏览器里对照每台机器人的视野和裁判记录，逐次复盘触球。</p>
-    <p lang="en">Can the same pass work with a new teammate? Mix four humanoid models in parallel simulations with MuJoCo and NVIDIA Warp. Review every touch from each player’s camera alongside the referee’s log.</p>
-    <button class="link" id="fleetOpen"><span lang="zh">查看四款机型与评测设置</span><span lang="en">Explore the robots and evaluation</span> ↗</button></div>
+    <div>
+      <div class="kicker">WebGL2 Studio</div>
+      <h2 id="studioTitle"><span lang="zh">仿真工作台</span><span lang="en">RoboSoCo Studio</span></h2>
+    </div>
+    <div><p lang="zh">Booster K1、T1、T2 和宇树 G1 可以同场组队。通过浏览器切换机器人视角和场外视角，把每次触球与裁判记录对照，复盘队员如何跑位和接应。</p>
+    <p lang="en">Field a mixed team of Booster K1, T1, T2 and Unitree G1 robots. Compare each player’s camera feed with the sideline view and the referee’s log to see how a pass comes together.</p>
+    <button class="link" id="fleetOpen"><span lang="zh">查看机型与评测设置</span><span lang="en">Robots and evaluation settings</span> ↗</button></div>
   </div>
   <div class="showcase">
-    <div class="studio-list" aria-label="Studio views">
-      <button data-view="0" aria-pressed="true"><small>01</small><span lang="zh">并行世界</span><span lang="en">Parallel worlds</span></button>
-      <button data-view="1" aria-pressed="false"><small>02</small><span lang="zh">单场调试</span><span lang="en">Match inspector</span></button>
-      <button data-view="2" aria-pressed="false"><small>03</small><span lang="zh">场地聚焦</span><span lang="en">Pitch focus</span></button>
-      <button data-view="3" aria-pressed="false"><small>04</small><span lang="zh">战术视图</span><span lang="en">Tactical view</span></button>
-      <p id="studioCopy"></p>
+    <div class="studio-list" role="group" aria-label="Studio">
+      <button data-view="0" aria-pressed="true"><small>01</small><span lang="zh">单场调试</span><span lang="en">Match inspector</span></button>
+      <button data-view="1" aria-pressed="false"><small>02</small><span lang="zh">场地聚焦</span><span lang="en">Pitch focus</span></button>
+      <button data-view="2" aria-pressed="false"><small>03</small><span lang="zh">战术视图</span><span lang="en">Tactical view</span></button>
+      <button data-view="3" aria-pressed="false"><small>04</small><span lang="zh">多场总览</span><span lang="en">Multi-pitch</span></button>
+      <p id="studioCopy" aria-live="polite"></p>
     </div>
-    <button id="zoom" aria-haspopup="dialog"><img alt="Studio" loading="lazy" id="studioImage" src="media/hero_parallel_light.jpg" width="1280" height="800"><span><i lang="zh">放大截图</i><i lang="en">Enlarge</i> ↗</span></button>
+    <button id="zoom" aria-haspopup="dialog"><img alt="Studio" loading="lazy" id="studioImage" src="media/showcase_studio_light.jpg" width="1280" height="800"><span><i lang="zh">放大截图</i><i lang="en">Enlarge</i> ↗</span></button>
   </div>
-  <div class="specs">
-    <div><strong>4</strong><span lang="zh">机型　K1 / T1 / T2 / G1</span><span lang="en">Models　K1 / T1 / T2 / G1</span></div>
-    <div><strong>32</strong><span lang="zh">并行球场 · 8 × 4 阵列</span><span lang="en">Parallel pitches in an 8 × 4 grid</span></div>
-    <div><strong>500 <small>Hz</small></strong><span lang="zh">传接球物理采样频率</span><span lang="en">Physics rate in passing trials</span></div>
-    <div><strong>2 <small>ms</small></strong><span lang="zh">接球区判定间隔</span><span lang="en">Between zone checks</span></div>
-  </div>
-</section>
-<section id="experiment" class="lab section">
- <div class="wrap">
-  <div class="kicker">02 &nbsp; / &nbsp; Through pass</div>
-  <div class="lede">
-    <h2><span lang="zh">慢半拍，<br>还接得住吗？</span><span lang="en">A fraction late.<br>Still in control?</span></h2>
-    <p lang="zh">固定 K1 的传球，只改变 T2 的启动时机。球总在 2.302 秒进入四个黄点围出的区域。选一个时间差，看看 T2 能不能在区内用脚接球，连续控稳 0.32 秒。</p>
-    <p lang="en">K1 plays the same pass. The ball always enters the four yellow markers at 2.302 s. Change when T2 starts the run. Can it receive with a foot and control the ball inside the zone for 0.32 s?</p>
-  </div>
-  <div class="lab-tools">
-    <div class="offsets" role="group" aria-label="T2 timing in milliseconds">
-      <button data-offset="-200" aria-pressed="false">−200</button>
-      <button data-offset="-80" aria-pressed="false">−80</button>
-      <button data-offset="0" aria-pressed="true">0</button>
-      <button data-offset="80" aria-pressed="false">+80</button>
-      <button data-offset="200" aria-pressed="false">+200</button>
-      <span class="mono">ms</span>
-    </div>
-    <button id="compare" aria-pressed="false"></button>
-  </div>
-  <div id="runs">
-    <figure hidden id="original"><video playsinline muted preload="none" poster="media/test/0.jpg" aria-label="Original"></video><figcaption class="mono">0 ms</figcaption></figure>
-    <figure><video id="trial" playsinline muted preload="none" poster="media/test/0.jpg" aria-label="Selected trial"></video><figcaption id="shift" class="mono">0 ms</figcaption></figure>
-  </div>
-  <div class="transport test-bar">
-    <button id="run" class="toggle" aria-pressed="false"><b></b></button>
-    <input type="range" min="0" max="4000" value="0" step="10" id="testTime" aria-label="Trial time">
-    <output for="testTime" id="simTime" class="mono">0.00 / 4.00 s</output>
-    <button id="slow" class="mono">0.5×</button>
-  </div>
-  <div class="lab-result">
-    <div aria-live="polite"><div class="outcome" id="verdict"></div><p id="detail"></p></div>
-    <div class="events"></div>
-  </div>
-  <p class="fine"><span lang="zh">事件时间取自 500 Hz 物理记录，25 帧/秒的视频无法分辨相隔 10 毫秒的两次触球。五次仿真共用同一开局，均为预设动作回放。结果反映接应时机对这一脚球的影响，无法单凭它判断机器人是否观察了队友。</span><span lang="en">Event times come from the 500 Hz physics log. Video at 25 fps cannot resolve contacts 10 ms apart. Five simulations start from the same positions and replay preset commands. They isolate timing in this play. They do not establish that either robot observed its teammate.</span></p>
- </div>
-</section>
-<section class="section wrap" id="film">
-  <div class="kicker">03 &nbsp; / &nbsp; Film room</div>
-  <div class="lede"><h2><span lang="zh">仿真回放</span><span lang="en">Simulation films</span></h2>
-  <p id="caption"></p></div>
-  <div class="films">
-    <video id="reel" controls playsinline muted preload="none" poster="media/team.jpg" aria-label="Film"><source src="media/team.webm" type="video/webm"><source src="media/team.mp4" type="video/mp4"></video>
-    <div class="clips">
-      <button data-clip="team" aria-pressed="true"><img src="media/team.jpg" alt="" loading="lazy"><strong lang="zh">向空当传球</strong><strong lang="en">Pass into space</strong><small>00:13</small></button>
-      <button data-clip="touch" aria-pressed="false"><img src="media/touch.jpg" alt="" loading="lazy"><strong lang="zh">双相机颠球</strong><strong lang="en">Juggling</strong><small>00:09</small></button>
-      <button data-clip="net" aria-pressed="false"><img src="media/net.jpg" alt="" loading="lazy"><strong lang="zh">柔性球网</strong><strong lang="en">Flexible net</strong><small>00:04</small></button>
-    </div>
-  </div>
-</section>
-<section id="results" class="section wrap">
-  <div class="kicker">04 &nbsp; / &nbsp; Results</div>
-  <div class="lede"><h2><span lang="zh">同一套策略，<br>两种颠球成绩。</span><span lang="en">Same policy,<br>different scores.</span></h2>
-    <p lang="zh">把并行世界共享的派生物理常量改为逐世界独立计算，最高连颠下降了，典型表现却提高了。我们固定 T2 策略，测了 6 个种子，每个种子 2 个世界，每个世界 70 秒。</p>
-    <p lang="en">Computing derived physics constants independently for each world lowered the best juggling streak but raised the median. We kept the T2 policy fixed across six seeds, two worlds per seed and 70 seconds per world.</p>
-  </div>
-  <div class="plots">
-    <div aria-label="Highest streak"><h3><span lang="zh">最高连续交替颠球次数</span><span lang="en">Longest alternating streak</span></h3>
-      <div class="bars"><span lang="zh">共享</span><span lang="en">Shared</span><b style="--bar:100%">60</b>
-      <span lang="zh">独立</span><span lang="en">Separate</span><b style="--bar:46.67%">28</b></div>
-    </div>
-    <div aria-label="Median of best streaks"><h3><span lang="zh">各世界最高次数的中位数</span><span lang="en">Median of each world’s best</span></h3>
-      <div class="bars"><span lang="zh">共享</span><span lang="en">Shared</span><b style="--bar:69.565%">8</b>
-      <span lang="zh">独立</span><span lang="en">Separate</span><b style="--bar:100%">11.5</b></div>
-    </div>
-  </div>
-  <p class="fine"><span lang="zh">历史共享配置的 291 次观察中，仅 1 次达到 50 连颠，包含末尾未结束的尝试。两图分别以 60 与 11.5 为上限。</span><span lang="en">Only one of 291 observed attempts with shared constants reached 50 touches. The count includes unfinished attempts. Chart scales end at 60 and 11.5 respectively.</span></p>
-  <details><summary><span lang="zh">离线复核的耗时与内存</span><span lang="en">Offline replay cost</span></summary>
-    <p lang="zh">用相同的 42,000 个 T2 控制步核对足部触球与关节运动。跳过无质量、无碰撞的显示网格后，报告耗时从 1.17 秒降至 0.38 秒，峰值内存从 1,397 MiB 降至 169 MiB。两份报告逐字节一致。仅测 CPU 报告生成，取预热后三次的中位数。</p>
-    <p lang="en">We checked the same 42,000 T2 steps for ball contacts and joint motion. Skipping massless, non-colliding display meshes cut report time from 1.17 to 0.38 s and peak memory from 1,397 to 169 MiB. Reports were byte-identical. Numbers are medians of three warm CPU runs for report generation only.</p>
-  </details>
-  <details><summary><span lang="zh">这些数据可以说明什么？</span><span lang="en">What do these trials establish?</span></summary>
-    <p lang="zh">本次审计覆盖 11 个训练模板，3 项在默认开局有完整物理正例，3 项仅在变体通过，另外 5 项仍待验证。世界隔离测试限于 CPU 双世界配置。本站展示仿真记录，不能推断比赛胜率、跨 GPU 一致性或真机表现。</p>
-    <p lang="en">Of 11 training templates in this audit, three have a successful replay under default conditions, three only with modified setups, and five await verification. The isolation test covers two CPU worlds. These simulations establish neither match win rates, cross-GPU parity nor real-robot performance.</p>
-  </details>
 </section>
 </main>
 <footer class="wide"><img src="lockup.svg" width="195" height="40" alt="Chaos &amp; Order · RoboSoCo"><a href="#top"><span lang="zh">回到顶部</span><span lang="en">Back to top</span> ↑</a></footer>
@@ -189,8 +158,8 @@
   </table>
   <p lang="zh">双人专项中，K1 和 T2 分别在独立进程中决策，只使用本机头部 RGB、本体感知、身份和时钟，关闭通信。裁判从场外核对每次足触和控稳。</p>
   <p lang="en">In the paired passing test, K1 and T2 run separately with head RGB, proprioception, identity, a clock and no radio. A separate referee checks contact and control.</p>
-  <p lang="zh">首屏的 K1、T2、球场和足球来自同一份 MuJoCo 传球场景。单场视图加载原始网格，设备播放较慢时采用 Studio 的轻量版本，暂停可查看完整细节。32 场阵列使用 Studio 的远景网格，循环展示五组仿真记录。</p>
-  <p lang="en">The K1, T2, pitch and ball come from the same MuJoCo passing scene. Single-pitch views load the original meshes. On slower devices, playback uses Studio’s lighter meshes and restores full detail when paused. The 32 pitches use Studio’s grid meshes and repeat five recorded trials.</p>
+  <p lang="zh">首屏的 K1、T2、球场和足球来自同一份 MuJoCo 传球场景。单场视图加载原始网格，设备播放较慢时采用 Studio 的轻量版本，暂停可查看完整细节。多场视图用同源远景网格循环展示仿真回放。</p>
+  <p lang="en">The K1, T2, pitch and ball come from the same MuJoCo passing scene. Single-pitch views load the original meshes. On slower devices, playback uses Studio’s lighter meshes and restores full detail when paused. The multi-pitch view repeats recorded plays using Studio’s distance meshes.</p>
   <p><a class="link" href="https://github.com/BoosterRobotics/booster_assets/tree/12a97516f57469078707afb587a5f84c1cb110d1">Booster Robotics · K1 / T2</a> · <a class="link" href="lib/BOOSTER-LICENSE.txt">BSD-3-Clause</a></p>
  </div>
 </dialog>

@@ -113,7 +113,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   const sample = new Array(7);
   function update(team, ball, i, t) {
     const n = Math.min(99,Math.floor(t*25)), f = t*25-n;
-    const key = offset(i), frames = records.trials[key].frames;
+    const key = offset(i), frames = records[key];
     team.pose(key,t);
     for (let j=0;j<7;j++) sample[j] = mix(frames[n][j],frames[n+1][j],f);
     ball.position.set(sample[4],sample[5],sample[6]);
@@ -213,8 +213,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     if (highlight.visible) {
       const q = cells[hovered];
       highlight.position.set(q.x,q.y,.01);
-      badge.textContent = '#' + String(hovered+1).padStart(2,'0') + '  /  ' +
-        (offset(hovered)>0?'+':'') + offset(hovered) + ' ms';
+      badge.textContent = '#' + String(hovered+1).padStart(2,'0');
       project(badge,q.x,q.y,0,8);
     }
     if (!one.visible || transition || chasing) {
@@ -287,5 +286,5 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       invalidate();
     } else orbit(dir[0]*.15,-dir[1]*.1);
   };
-  return {render,go,offset,localTime,arrayTime,dragging:() => !!drag};
+  return {render,go,localTime,arrayTime,dragging:() => !!drag};
 }
