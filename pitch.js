@@ -1,10 +1,10 @@
 import * as T from './lib/three.module.min.js';
-import {loadPlayers} from './players.js';
+import {loadPlayers} from './players.js?v=3';
+import {loadScenery} from './scenery.js';
 
 const clamp = T.MathUtils.clamp, mix = T.MathUtils.lerp;
-const WIDTH = 10.7, HEIGHT = 7.16;
+const WIDTH = 11.04, HEIGHT = 8.12;
 const V = T.Vector3;
-const solid = color => new T.MeshPhongMaterial({color});
 const flat = map => new T.MeshBasicMaterial({map});
 function texture(w,h,draw) {
   const canvas = document.createElement('canvas');
@@ -23,150 +23,10 @@ function place(group, geometry, material, x=0, y=0, z=0) {
   return mesh;
 }
 
-// Nine by six metres between the touchlines. The pixel noise is fixed on
-// the turf, so the blades stay in place when the camera moves.
-function grass(zone) {
-  return texture(2048,1370,(ctx,w,h) => {
-    const data = ctx.createImageData(w,h);
-    let seed = 428;
-    function rand() {
-      seed = Math.imul(1664525,seed) + 1013904223 | 0;
-      return (seed >>> 0) / 4294967296;
-    }
-    for (let y=0,k=0; y<h; ++y) {
-      for (let x=0; x<w; ++x) {
-        const dx = (x/w-.5)*WIDTH, dy = (y/h-.5)*HEIGHT;
-        const stripe = Math.floor(dx/.75) & 1;
-        const noise = (rand()+rand()-1)*34 + Math.sin(x*.19+y*.07)*1.5;
-        const l = noise + stripe*14 - (Math.abs(dx)>4.5 || Math.abs(dy)>3 ? 7 : 0);
-        data.data[k++] = 85 + l;
-        data.data[k++] = 149 + l;
-        data.data[k++] = 64 + l*.62;
-        data.data[k++] = 255;
-      }
-    }
-    ctx.putImageData(data,0,0);
-    ctx.translate(w/2,h/2);
-    ctx.scale(w/WIDTH,-h/HEIGHT);
-    ctx.strokeStyle = '#f6fff3';
-    ctx.lineWidth = .046;
-    ctx.strokeRect(-4.5,-3,9,6);
-    ctx.beginPath();
-    ctx.moveTo(0,3); ctx.lineTo(0,-3);
-    ctx.moveTo(.75,0); ctx.arc(0,0,.75,0,Math.PI*2);
-    for (const x of [-1,1]) {
-      ctx.rect(x*4.5,-2.5,-2*x,5);
-      ctx.rect(x*4.5,-1.5,-x,3);
-      ctx.moveTo(x*3-.07,0); ctx.lineTo(x*3+.07,0);
-      ctx.moveTo(x*3,-.07); ctx.lineTo(x*3,.07);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-.05,-.05,.1,.1);
-    ctx.fillStyle = '#ffdb15';
-    for (const [x,y] of zone) {
-      ctx.beginPath(); ctx.arc(x,y,.116,0,Math.PI*2); ctx.fill();
-    }
-  });
-}
-function makePitch(zone) {
-  const pitch = new T.Group();
-  const ground = place(pitch,new T.PlaneGeometry(WIDTH,HEIGHT),
-    new T.MeshLambertMaterial({map:grass(zone)}));
-  ground.receiveShadow = true;
-  const base = solid(0x24293a);
-  place(pitch,new T.BoxGeometry(WIDTH+.04,HEIGHT+.04,.115),base,0,0,-.078);
-  const shadow = texture(512,400,ctx => {
-    ctx.filter = 'blur(16px)';
-    ctx.fillStyle = '#0f1f36';
-    ctx.fillRect(51,54,410,292);
-  });
-  const shade = flat(shadow);
-  shade.transparent = true;
-  shade.opacity = .26;
-  shade.depthWrite = false;
-  place(pitch,new T.PlaneGeometry(13.3,9.85),shade,0,.1,-.22);
-  const board = flat(texture(2048,64,(ctx,w,h) => {
-    ctx.fillStyle = '#141926'; ctx.fillRect(0,0,w,h);
-    ctx.fillStyle = '#f6f7f9'; ctx.textAlign = 'center';
-    ctx.font = '600 39px Manrope, sans-serif';
-    for (let i=0;i<5;i++) ctx.fillText('RoboSoCo',(i+.5)*w/5,46);
-  }));
-  board.side = T.DoubleSide;
-  const back = new T.PlaneGeometry(WIDTH,.27);
-  const post = solid(0xf7f8ff);
-  const crossbar = new T.CylinderGeometry(.042,.042,2.68,16);
-  const upright = new T.CylinderGeometry(.042,.042,1.21,16);
-  const netMap = texture(1024,512,(ctx,w,h) => {
-    ctx.strokeStyle = '#feffff'; ctx.lineWidth = 3;
-    ctx.beginPath();
-    for(let x=0;x<=w;x+=32) { ctx.moveTo(x,0); ctx.lineTo(x,h); }
-    for(let y=0;y<=h;y+=32) { ctx.moveTo(0,y); ctx.lineTo(w,y); }
-    ctx.stroke();
-  });
-  const net = flat(netMap);
-  net.transparent = true; net.side = T.DoubleSide; net.depthWrite = false;
-  const panel = (w,h,x,y,z,rx,ry,rz) => {
-    const geometry = new T.PlaneGeometry(w,h);
-    const uv = geometry.attributes.uv;
-    for(let i=0;i<4;i++) uv.setXY(i,uv.getX(i)*w/2.6,uv.getY(i)*h/1.3);
-    place(pitch,geometry,net,x,y,z).rotation.set(rx,ry,rz,'ZXY');
-  };
-  for (const s of [-1,1]) {
-    const y = s*HEIGHT/2;
-    // Double-sided advertising rails.
-    place(pitch,new T.BoxGeometry(WIDTH,.052,.27),base,0,y,.133);
-    for (const d of [-1,1])
-      place(pitch,back,board,0,y+d*.027,.133).rotation.set(Math.PI/2,0,d>0?Math.PI:0,'ZXY');
-    place(pitch,new T.BoxGeometry(.048,HEIGHT,.27),base,s*WIDTH/2,0,.133);
-    const x = s*4.5;
-    const bar = place(pitch,crossbar,post,x,0,1.2);
-    bar.castShadow = true;
-    for (const d of [-1,1]) {
-      const pole = place(pitch,upright,post,x,d*1.3,.6);
-      pole.rotation.x = Math.PI/2;
-      pole.castShadow = true;
-      panel(.6,1.2,x+s*.3,d*1.3,.6,Math.PI/2,0,0);
-    }
-    panel(2.6,1.2,x+s*.6,0,.6,Math.PI/2,0,Math.PI/2);
-    panel(2.6,.6,x+s*.3,0,1.2,0,0,Math.PI/2);
-  }
-  return pitch;
-}
-
-// Project the 12 pentagons of a truncated icosahedron on a smooth sphere.
-function ballTexture() {
-  const vertices = new T.IcosahedronGeometry(1,0).attributes.position;
-  const poles = [];
-  for (let i=0;i<vertices.count;i++) {
-    const p = new V().fromBufferAttribute(vertices,i);
-    if (!poles.some(v => v.distanceTo(p)<.001)) poles.push(p);
-  }
-  return texture(384,192,(ctx,w,h) => {
-    const pixels = ctx.createImageData(w,h);
-    for (let y=0,k=0;y<h;y++) {
-      const phi = (y+.5)*Math.PI/h;
-      for (let x=0;x<w;x++) {
-        const theta = (x+.5)*2*Math.PI/w;
-        const u = -Math.cos(theta)*Math.sin(phi), v = Math.cos(phi), z = Math.sin(theta)*Math.sin(phi);
-        let a=-2,b=-2;
-        for (const p of poles) {
-          const d = u*p.x+v*p.y+z*p.z;
-          if (d>a) { b=a; a=d; } else if (d>b) b=d;
-        }
-        const value = a-b>.226 ? 24 : a-b<.012 ? 176 : 254;
-        pixels.data[k++] = value;
-        pixels.data[k++] = value;
-        pixels.data[k++] = Math.min(255,value+6);
-        pixels.data[k++] = 255;
-      }
-    }
-    ctx.putImageData(pixels,0,0);
-  });
-}
-
 export async function stadium(stage, records, invalidate, enter, fallback) {
-  const createPair = await loadPlayers();
+  const [createPair,{pitch,football,poseBall}] = await Promise.all([
+    loadPlayers({progressive:true}),loadScenery()
+  ]);
   const renderer = new T.WebGLRenderer({antialias:true,alpha:true});
   const canvas = renderer.domElement;
   canvas.addEventListener('webglcontextlost', fallback);
@@ -179,7 +39,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   const hemi = new T.HemisphereLight(0xf5f8ff,0xb9c2d6,2.1);
   hemi.position.set(0,0,1);
   const sun = new T.DirectionalLight(0xfffbf6,2.15);
-  sun.position.set(-4,-5,8);
+  sun.position.set(4,-5,8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1536,1536);
   sun.shadow.bias = -.0002;
@@ -187,14 +47,21 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   Object.assign(sun.shadow.camera,{left:-7,right:7,bottom:-7,top:7,near:.1,far:22});
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun,hemi,sun.target);
-  const pitch = makePitch(records.zone);
+  // The only presentation geometry is a soft shadow beneath the stadium.
+  const shade = flat(texture(512,400,ctx => {
+    ctx.filter = 'blur(16px)';
+    ctx.fillStyle = '#0f1f36';
+    ctx.fillRect(51,54,410,292);
+  }));
+  shade.transparent = true;
+  shade.opacity = .24;
+  shade.depthWrite = false;
+  place(pitch,new T.PlaneGeometry(13.8,11.15),shade,0,.1,-.10);
   const high = createPair(), one = new T.Group(), many = new T.Group();
-  const football = new T.Mesh(new T.SphereGeometry(.11,32,24),new T.MeshPhongMaterial({map:ballTexture()}));
-  football.castShadow = true;
   one.add(pitch,high,football);
   scene.add(one,many);
 
-  const dx = 11.45, dy = 7.95;
+  const dx = 11.75, dy = 8.75;
   const trials = [0,80,-80,200,-200];
   const offset = i => trials[i%5];
   const shift = i => (i*1.31)%4;
@@ -240,7 +107,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   fit();
   new ResizeObserver(fit).observe(stage);
   let active = 0, mode = 'single', hovered = -1, drag, transition;
-  let yaw = .24, elevation = width<780 ? .82 : .52;
+  let yaw = .24, elevation = width<780 ? .77 : .48;
   const center = new V(), position = new V();
   const pose = {yaw,elevation,span:0,center:new V()};
   const sample = new Array(7);
@@ -250,8 +117,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     team.pose(key,t);
     for (let j=0;j<7;j++) sample[j] = mix(frames[n][j],frames[n+1][j],f);
     ball.position.set(sample[4],sample[5],sample[6]);
-    ball.rotation.y = sample[4]/.11;
-    ball.rotation.x = -sample[5]/.11;
+    poseBall(ball,key,t);
     if (team !== high) ball.position.add(cells[i]);
   }
   function go(next, i, instant) {
@@ -263,7 +129,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     drag = null;
     mode = next;
     yaw = mode === 'chase' ? .76 : mode === 'single' ? .24 : 0;
-    elevation = mode === 'top' ? Math.PI/2-.0001 : mode === 'array' ? .87 : mode === 'chase' ? .46 : width<780 ? .82 : .52;
+    elevation = mode === 'top' ? Math.PI/2-.0001 : mode === 'array' ? .87 : mode === 'chase' ? .39 : width<780 ? .77 : .48;
   }
   function project(node,x,y,z,margin) {
     position.set(x,y,z).project(camera);
@@ -272,7 +138,11 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     node.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px) translate(-50%,-100%)';
   }
   const sine = Math.sin, cosine = Math.cos;
-  function render(time, now) {
+  // Studio's high and grid meshes are generated from the same CAD files.
+  // Swap in all source faces after download. On slow devices use Studio's
+  // playback detail while moving, restoring the full mesh on pause.
+  let nativeStarted = false, slowFrames = 0, lastFull = 0;
+  function render(time, now, playing=false) {
     const grid = mode === 'array', chasing = mode === 'chase', top = mode === 'top';
     const point = cells[active];
     one.position.copy(point);
@@ -285,12 +155,13 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
     if (grid) {
       center.set(0,0,.14);
       if (mobile) elevation = 1.38;
-      span = Math.max(33, (mobile ? 96 : 108)/aspect);
+      span = Math.max(38,(mobile ? 99 : 113)/aspect);
     } else if (chasing) {
-      center.x += sample[4];
-      center.y += sample[5];
-      center.z = .52;
-      span = Math.max(3.05,4.5/aspect);
+      // Keep both players in shot as the ball crosses the centre line.
+      center.x += sample[4]*.55 + (sample[0]+sample[2])*.225;
+      center.y += sample[5]*.55 + (sample[1]+sample[3])*.225;
+      center.z = .68;
+      span = Math.max(2.44,3.9/aspect);
     } else {
       center.z = top ? 0 : -.38;
       span = Math.max((projectedWidth+1.85)/aspect,
@@ -319,6 +190,15 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
 
     many.visible = grid || !!(transition?.grid && pose.span>span*1.2);
     one.visible = !many.visible;
+    if (one.visible && !nativeStarted) {
+      nativeStarted = true;
+      createPair.loadNative().then(invalidate).catch(() => { stage.dataset.native = 'unavailable'; });
+    }
+    if (lastFull && playing && now-lastFull > 60 && now-lastFull < 900) slowFrames++;
+    const useFull = !drag && !transition && (!playing || slowFrames<3);
+    const detail = many.visible ? 'grid' : high.detail(useFull);
+    lastFull = playing && detail==='native' ? now : 0;
+    stage.dataset.detail = detail;
     if (many.visible) {
       for (let i=0;i<32;i++) {
         const base = grid ? time : arrayTime(active,time);
@@ -326,7 +206,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       }
     }
     sun.target.position.copy(point);
-    sun.position.set(-4,-5,8).add(point);
+    sun.position.set(4,-5,8).add(point);
     renderer.shadowMap.autoUpdate = one.visible;
     highlight.visible = grid && hovered>=0;
     badge.hidden = !highlight.visible;

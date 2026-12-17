@@ -276,7 +276,7 @@ function render(now) {
   const dt = last ? Math.min((now - last) / 1000,.25) : 0;
   last = now;
   if (playing && !viewer.dragging()) time = (time + dt * rate) % 4;
-  const moving = viewer.render(time,now);
+  const moving = viewer.render(time,now,playing);
   setProgress($('#scrub'),$('#clock'),time);
   if (moving || playing && !viewer.dragging()) requestDraw();
 }
@@ -306,13 +306,13 @@ function fallback() {
   stage.replaceChildren();
 }
 
-Promise.all([import('./pitch.js'),data]).then(async ([{stadium},records]) => {
+Promise.all([import('./pitch.js?v=3'),data]).then(async ([{stadium},records]) => {
   viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback);
   if (Object.hasOwn(modes,params.get('view'))) mode = params.get('view');
   const requested = Number(params.get('field'));
   if (Number.isInteger(requested) && requested>=1 && requested<=32) field = requested - 1;
   if (mode !== 'single' || field) viewer.go(mode,field,true);
-  viewer.render(time,performance.now());
+  viewer.render(time,performance.now(),playing);
   world.classList.add('ready');
   panel.classList.remove('loading');
   describeWorld();

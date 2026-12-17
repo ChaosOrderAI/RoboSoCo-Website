@@ -13,9 +13,9 @@
 <link rel="icon" href="./brand.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=2"></script>
+<script type="module" src="./main.js?v=3"></script>
 </head>
 <body id="top">
 <header>
@@ -42,8 +42,8 @@
   </div>
   <div id="world" class="world">
     <picture class="backdrop">
-      <source media="(max-width: 760px)" srcset="media/overview-small.jpg">
-      <img src="media/overview.jpg" alt="K1 × T2 · RoboSoCo" fetchpriority="high">
+      <source media="(max-width: 760px)" srcset="media/overview-small.jpg?v=3">
+      <img src="media/overview.jpg?v=3" alt="K1 × T2 · RoboSoCo" fetchpriority="high">
     </picture>
     <div id="stage" aria-label="Interactive 3D replay" tabindex="0">
       <div id="tagA" class="player-label">K1</div><div id="tagB" class="player-label">T2</div>
@@ -187,10 +187,11 @@
       <tr><td>G1</td><td>Unitree</td><td>29</td><td><span lang="zh">头部与胸部</span><span lang="en">Head &amp; chest</span></td></tr>
     </tbody>
   </table>
-  <p lang="zh">双人专项中，K1 和 T2 分别在独立进程中决策，只使用本机头部 RGB、本体感知、身份和时钟，关闭通信。裁判从场外核对每次足触和控稳。首屏的 3D 演示用简化外形回放五组记录，阵列中重复展示这些动作。</p>
-  <p lang="en">In the paired passing test, K1 and T2 run separately with head RGB, proprioception, identity, a clock and no radio. A separate referee checks contact and control. The 3D viewer uses simplified bodies and repeats five recorded trials across the array.</p>
-  <p lang="zh">可以在 Studio 中切换单场与并行视图，回看跨机型配合。下方的传球实验用同一组动作测试不同的接应时机。</p>
-  <p lang="en">Switch between a single pitch and parallel worlds in Studio to review how different models work together. The passing experiment below replays the same commands with different start times.</p>
+  <p lang="zh">双人专项中，K1 和 T2 分别在独立进程中决策，只使用本机头部 RGB、本体感知、身份和时钟，关闭通信。裁判从场外核对每次足触和控稳。</p>
+  <p lang="en">In the paired passing test, K1 and T2 run separately with head RGB, proprioception, identity, a clock and no radio. A separate referee checks contact and control.</p>
+  <p lang="zh">首屏的 K1、T2、球场和足球来自同一份 MuJoCo 传球场景。单场视图加载原始网格，设备播放较慢时采用 Studio 的轻量版本，暂停可查看完整细节。32 场阵列使用 Studio 的远景网格，循环展示五组仿真记录。</p>
+  <p lang="en">The K1, T2, pitch and ball come from the same MuJoCo passing scene. Single-pitch views load the original meshes. On slower devices, playback uses Studio’s lighter meshes and restores full detail when paused. The 32 pitches use Studio’s grid meshes and repeat five recorded trials.</p>
+  <p><a class="link" href="https://github.com/BoosterRobotics/booster_assets/tree/12a97516f57469078707afb587a5f84c1cb110d1">Booster Robotics · K1 / T2</a> · <a class="link" href="lib/BOOSTER-LICENSE.txt">BSD-3-Clause</a></p>
  </div>
 </dialog>
 </body>

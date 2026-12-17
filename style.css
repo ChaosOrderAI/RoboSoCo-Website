@@ -164,6 +164,7 @@ table{border-collapse:collapse;width:100%;text-align:left;margin:28px 0}
 td,th{border-bottom:1px solid var(--rule);padding:12px 6px 12px 0;font-size:15px}
 th{color:var(--mid);font-weight:500;font-size:13px}
 #fleet p{font-size:15px;margin-top:16px}
+#fleet a.link{color:var(--blue);white-space:normal}
 @media(max-width:1080px){
  .wrap{width:90%}.showcase{gap:4%;grid-template-columns:1fr 2.25fr}
  .hero-panel{gap:1.5%}.tabs{gap:1px}.tabs button{padding:0 11px}
