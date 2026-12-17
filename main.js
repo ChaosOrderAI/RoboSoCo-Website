@@ -139,16 +139,19 @@ for (const video of players) {
 }
 document.addEventListener('visibilitychange', () => inView.forEach(syncReplay));
 
-// The last shot starts with one second of setup before the K1 rollout.
+// The wide shot starts with one second of setup before the T2 rollout.
 const kitFilm = $('#kitFilm');
 const chapters = all('#kits .chapters button');
 const notes = all('#kitsNote p');
 const kitStage = $('#kitStage');
 function showKitChapter() {
   const time = kitFilm.currentTime;
-  const label = time >= 11 ? tr('仿真回放','Simulation replay') : tr('布置动画','Setup animation');
-  if (kitStage.textContent !== label) kitStage.textContent = label;
   const active = chapters.findLastIndex(button => time >= Number(button.dataset.start));
+  const {scene, start} = chapters[active].dataset;
+  let label = tr('布置动画','Setup animation');
+  if (scene === 'shoe') label = tr('触球慢放','Slow motion');
+  if (scene === 'shot' && time >= Number(start) + 1) label = tr('仿真回放','Simulation replay');
+  if (kitStage.textContent !== label) kitStage.textContent = label;
   if (chapters[active].hasAttribute('aria-current')) return;
   chapters.forEach((button, i) => {
     if (i === active) button.setAttribute('aria-current','true');
@@ -282,6 +285,10 @@ translate();
 
 function followLink() {
   const target = resolveReplayLink();
+  if (target?.id === 'kits' && params.has('kit')) {
+    const chapter = chapters.find(button => button.dataset.scene === params.get('kit'));
+    if (chapter) kitFilm.currentTime = Number(chapter.dataset.start);
+  }
   if (target && target.id !== 'top') target.scrollIntoView({behavior:'instant'});
   markSection();
 }

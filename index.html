@@ -24,9 +24,9 @@
 <link rel="icon" href="./brand.svg">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=7"></script>
+<script type="module" src="./main.js?v=8"></script>
 </head>
 <body id="top">
 <header>
@@ -126,21 +126,23 @@
         <p class="active"><span lang="zh">球在蓝点上弹起，穿过两个橙点，滚进四个黄点围出的目标区。</span><span lang="en">The ball bounces off the blue spot, passes through the orange gate and rolls into the zone marked by four yellow spots.</span></p>
         <p><span lang="zh">四个中空标志盘依次落地。每个盘直径 18.5 厘米，高 5 厘米。</span><span lang="en">Four hollow disc cones land in a row. Each measures 18.5 cm across and stands 5 cm tall.</span></p>
         <p><span lang="zh">两扇小球门先后落位。左侧球门净宽 1.2 米，右侧净宽 0.9 米。</span><span lang="en">Two mini goals land side by side. The left goal is 1.2 m wide and the right is 0.9 m wide.</span></p>
-        <p><span lang="zh">K1 将球踢进小球门。整球越线的瞬间，金色星星从水幕上的入球点迸出。</span><span lang="en">K1 shoots through a curtain of water. Gold stars burst from the point of entry as the whole ball crosses the line.</span></p>
+        <p><span lang="zh">7 个凸包组成 T2 球鞋的碰撞包络。慢放中，鞋头和前脚背在触球时依次亮起。</span><span lang="en">Seven convex hulls model T2’s shoe. In slow motion, the toe and forefoot light up in turn as they touch the ball.</span></p>
+        <p><span lang="zh">T2 左脚射门。整球越线的瞬间，金色星星从水幕上的入球点迸出。</span><span lang="en">T2 shoots with its left foot. Gold stars burst from the point of entry on the water curtain as the whole ball crosses the line.</span></p>
       </div>
     </div>
     <div class="kit-player">
       <video id="kitFilm" controls playsinline muted loop preload="none" width="1088" height="680" poster="media/kits.jpg?v=3"
         aria-labelledby="kitsTitle" aria-describedby="kitsNote">
-        <source src="media/kits.webm?v=3" type="video/webm">
-        <source src="media/kits.mp4?v=3" type="video/mp4">
-        <a href="media/kits.mp4?v=3"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
+        <source src="media/kits.webm?v=4" type="video/webm">
+        <source src="media/kits.mp4?v=4" type="video/mp4">
+        <a href="media/kits.mp4?v=4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
       </video>
       <div class="chapters" role="group" aria-labelledby="kitsTitle">
         <button data-start="0" aria-controls="kitFilm" aria-current="true"><span lang="zh">彩点划区</span><span lang="en">Zones</span></button>
         <button data-start="4" aria-controls="kitFilm"><span lang="zh">标志盘</span><span lang="en">Disc cones</span></button>
         <button data-start="7" aria-controls="kitFilm"><span lang="zh">小球门</span><span lang="en">Mini goals</span></button>
-        <button data-start="10" aria-controls="kitFilm"><span lang="zh">K1 射门</span><span lang="en">K1 shot</span></button>
+        <button data-start="10" data-scene="shoe" aria-controls="kitFilm"><span lang="zh">球鞋包络</span><span lang="en">Shoe hulls</span></button>
+        <button data-start="14" data-scene="shot" aria-controls="kitFilm"><span lang="zh">T2 射门</span><span lang="en">T2 shot</span></button>
       </div>
     </div>
   </article>

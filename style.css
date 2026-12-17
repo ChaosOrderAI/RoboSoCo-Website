@@ -116,7 +116,7 @@ html[lang=en] .replay-text p{line-height:1.55}
 #kitsNote p{grid-area:1/1;visibility:hidden;text-wrap:balance}
 #kitsNote .active{visibility:visible}
 .kit-player{min-width:0}
-.chapters{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1vw,18px);margin-top:16px}
+.chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1vw,18px);margin-top:16px}
 .chapters button{border-top:2px solid var(--rule);color:var(--mid);font-size:clamp(12px,1.05vw,16px);font-weight:600;text-align:left;padding:11px 0;min-height:44px}
 .chapters button[aria-current],.chapters button:hover{border-color:var(--blue);color:var(--blue)}
 .replay.feature{display:block;scroll-margin-top:74px}
@@ -249,6 +249,8 @@ th{color:var(--mid);font-weight:500;font-size:13px}
  .feed-line [lang]:before{width:6px;height:6px;margin-right:4px}
 }
 @media(max-width:480px){
+ .chapters{gap:5px;margin-top:12px}
+ .chapters button{font-size:clamp(11px,3vw,12px);line-height:1.25;text-align:center;text-wrap:balance}
  .mast p{letter-spacing:0;font-size:clamp(13px,3.75vw,17px)}
  .hero .mast{padding-top:24px}
  .world{min-height:clamp(430px,59svh,545px)}
