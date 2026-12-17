@@ -96,23 +96,47 @@ function resolveReplayLink() {
   return document.getElementById(hash.slice(1));
 }
 
+// Start each replay independently. Two players can share a phone screen.
 const players = clips.map(clip => clip.querySelector('video'));
-const watchVideo = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    const video = entry.target;
-    if (entry.isIntersecting) {
-      if (video.preload === 'none') video.preload = 'metadata';
-    } else if (document.pictureInPictureElement !== video) {
-      video.pause();
-    }
+const inView = new Set();
+const playbackThreshold = .2;
+function syncReplay(video) {
+  if (document.pictureInPictureElement === video) return;
+  if (document.hidden || !inView.has(video)) {
+    video.pause();
+    return;
   }
-});
-for (const video of players) {
-  watchVideo.observe(video);
-  video.addEventListener('play', () => {
-    for (const other of players) if (other !== video) other.pause();
+  video.muted = true;
+  video.play().catch(error => {
+    // Scrolling away can cancel play(). Native controls remain available
+    // if the device blocks autoplay.
+    if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') {
+      console.warn('Replay unavailable', video.currentSrc, error);
+    }
   });
 }
+
+// Exclude the sticky navigation from the visible part of the page.
+let watchVideo;
+function observeReplays() {
+  watchVideo?.disconnect();
+  watchVideo = new IntersectionObserver(entries => {
+    for (const {target: video, intersectionRatio, isIntersecting} of entries) {
+      if (isIntersecting && video.preload === 'none') video.preload = 'metadata';
+      const visible = intersectionRatio >= playbackThreshold;
+      if (inView.has(video) === visible) continue;
+      if (visible) inView.add(video);
+      else inView.delete(video);
+      syncReplay(video);
+    }
+  }, {rootMargin: '-' + $('header').offsetHeight + 'px 0px 0px', threshold: [0, playbackThreshold]});
+  for (const video of players) watchVideo.observe(video);
+}
+new ResizeObserver(observeReplays).observe($('header'));
+for (const video of players) {
+  video.addEventListener('leavepictureinpicture', () => syncReplay(video));
+}
+document.addEventListener('visibilitychange', () => inView.forEach(syncReplay));
 
 // The viewer replays recorded poses. It does not run a simulator in the browser.
 const world = $('#world'), stage = $('#stage'), panel = $('.hero-panel');

@@ -26,7 +26,7 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=4">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=4"></script>
+<script type="module" src="./main.js?v=5"></script>
 </head>
 <body id="top">
 <header>
@@ -86,7 +86,7 @@
       <h3 id="touchTitle"><span lang="zh">双相机颠球</span><span lang="en">Dual-camera juggling</span></h3>
       <p id="touchNote"><span lang="zh">左侧是 T2 颠球的场外视角，右侧同步展示头部和腰部相机的画面。</span><span lang="en">Watch T2 juggle from the sideline on the left. The two views on the right show what its head and waist cameras see at the same instant.</span></p>
     </div>
-    <video controls playsinline muted preload="none" width="990" height="370" poster="media/touch.jpg"
+    <video controls playsinline muted loop preload="none" width="990" height="370" poster="media/touch.jpg"
       aria-labelledby="touchTitle" aria-describedby="touchNote">
       <source src="media/touch.webm" type="video/webm">
       <source src="media/touch.mp4" type="video/mp4">
@@ -98,7 +98,7 @@
       <h3 id="teamTitle"><span lang="zh">向空当传球</span><span lang="en">Passing into space</span></h3>
       <p id="teamNote"><span lang="zh">K1 把球传向队友前方的空当。T2 在跑动中调整步幅，赶到四个黄点之间接球。</span><span lang="en">K1 plays the ball ahead of its teammate. T2 adjusts its stride to meet the pass between the four yellow markers.</span></p>
     </div>
-    <video controls playsinline muted preload="none" width="1152" height="648" poster="media/team.jpg"
+    <video controls playsinline muted loop preload="none" width="1152" height="648" poster="media/team.jpg"
       aria-labelledby="teamTitle" aria-describedby="teamNote">
       <source src="media/team.webm" type="video/webm">
       <source src="media/team.mp4" type="video/mp4">
@@ -110,7 +110,7 @@
       <h3 id="netTitle"><span lang="zh">柔性球网</span><span lang="en">Flexible goal net</span></h3>
       <p id="netNote"><span lang="zh">从球门后方观察足球撞网的瞬间。网面随球向外拉伸，随后回弹，球落回地面。</span><span lang="en">From behind the goal, watch the net stretch on impact and spring back as the ball drops.</span></p>
     </div>
-    <video controls playsinline muted preload="none" width="960" height="640" poster="media/net.jpg"
+    <video controls playsinline muted loop preload="none" width="960" height="640" poster="media/net.jpg"
       aria-labelledby="netTitle" aria-describedby="netNote">
       <source src="media/net.webm" type="video/webm">
       <source src="media/net.mp4" type="video/mp4">
