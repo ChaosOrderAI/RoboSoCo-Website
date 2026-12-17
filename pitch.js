@@ -1,5 +1,5 @@
 import * as T from './lib/three.module.min.js';
-import {vision} from './vision.js';
+import {vision} from './vision.js?v=2';
 import {loadPlayers} from './players.js?v=3';
 import {loadScenery} from './scenery.js';
 
@@ -61,7 +61,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   const high = createPair(), one = new T.Group(), many = new T.Group();
   one.add(pitch,high,football);
   scene.add(one,many);
-  const updateVision = vision(one,invalidate);
+  const cameras = vision(one,invalidate);
 
   const dx = 11.75, dy = 8.75;
   const trials = [0,80,-80,200,-200];
@@ -225,7 +225,7 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       project(labels[0],point.x+sample[0],point.y+sample[1],1.02,top?20:7);
       project(labels[1],point.x+sample[2],point.y+sample[3],1.39,top?20:7);
     }
-    updateVision(offset(active),time,one.visible && !transition && !chasing && !grid);
+    cameras.draw(time,one.visible && !transition && !chasing && !grid);
     renderer.render(scene,camera);
     return !!transition;
   }
@@ -290,5 +290,12 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       invalidate();
     } else orbit(dir[0]*.15,-dir[1]*.1);
   };
-  return {render,go,localTime,arrayTime,dragging:() => !!drag};
+  function syncTime(time, rate) {
+    if (mode === 'array' || mode === 'chase') {
+      cameras.pause();
+      return time;
+    }
+    return cameras.sync(offset(active),time,rate);
+  }
+  return {render,go,localTime,arrayTime,syncTime,pauseVision:cameras.pause,dragging:() => !!drag};
 }

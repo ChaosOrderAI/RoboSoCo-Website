@@ -197,10 +197,12 @@ function render(now) {
   if (!visible || document.hidden || !viewer) return;
   const dt = last ? Math.min((now - last) / 1000,.25) : 0;
   last = now;
-  if (playing && !viewer.dragging()) time = (time + dt * rate) % 4;
+  const running = playing && !viewer.dragging();
+  if (running) time = (time + dt * rate) % 4;
+  time = viewer.syncTime(time,running ? rate : 0);
   const moving = viewer.render(time,now,playing);
   setProgress($('#scrub'),$('#clock'),time);
-  if (moving || playing && !viewer.dragging()) requestDraw();
+  if (moving || running) requestDraw();
 }
 function requestDraw() {
   if (!angleFrame && visible && !document.hidden) angleFrame = requestAnimationFrame(render);
@@ -218,6 +220,7 @@ function changeMode(next, index = field) {
 }
 function fallback() {
   playing = false;
+  viewer?.pauseVision();
   viewer = null;
   panel.className = 'wide hero-panel fallback';
   $('#eyes').hidden = true;
@@ -231,7 +234,7 @@ function fallback() {
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=5'),
+    import('./pitch.js?v=6'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
   viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback);
@@ -261,9 +264,14 @@ async function loadWorld() {
   new IntersectionObserver(([entry]) => {
     last = 0;
     visible = entry.isIntersecting;
+    if (!visible) viewer?.pauseVision();
     requestDraw();
   }).observe(world);
-  document.addEventListener('visibilitychange',() => { last = 0; requestDraw(); });
+  document.addEventListener('visibilitychange',() => {
+    if (document.hidden) viewer?.pauseVision();
+    last = 0;
+    requestDraw();
+  });
 }
 
 const titleZh = document.title;

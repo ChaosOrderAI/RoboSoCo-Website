@@ -1,7 +1,5 @@
 import * as T from './lib/three.module.min.js';
 
-// Same 160×120 head RGB sensors as the isolated passing interface. Each
-// 25 Hz replay holds the last image and its extrinsics for five ticks.
 function footprint(color) {
   const material = new T.ShaderMaterial({
     uniforms: {
@@ -49,34 +47,104 @@ export function vision(group, invalidate) {
       button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
       invalidate();
     };
-    return {button,field,ctx:button.querySelector('canvas').getContext('2d')};
+    const label = button.querySelector('.mono');
+    return {button,field,label,hd:label.textContent,ctx:button.querySelector('canvas').getContext('2d',{alpha:false})};
   });
-  const images = new Map();
-  let views, last;
-  fetch(new URL('media/eyes.json',import.meta.url)).then(res=>res.json()).then(data=>{
-    views=data;
+  // One side-by-side frame keeps both heads on the same simulation step.
+  // Eight seconds of 60 fps footage cover four simulation seconds.
+  const video = document.createElement('video');
+  video.playsInline = video.muted = video.loop = true;
+  const stretch = 2, fps = 60;
+  let trial, views, last, preview, running = false;
+  // Paint the pair on video presentation, independently of 3D draw cost.
+  function paint(seconds) {
+    if (root.hidden || !views || preview || video.readyState<2 || video.seeking) return;
+    const frame = Math.min(views.length-1,Math.floor(seconds*fps+.0001));
+    if (frame === last) return;
+    feeds.forEach(({ctx},i) => {
+      const {width,height} = ctx.canvas;
+      ctx.drawImage(video,i*width,0,width,height,0,0,width,height);
+    });
+    last = frame;
+  }
+  function present(now,metadata) {
+    if (running) paint(metadata.mediaTime);
+    video.requestVideoFrameCallback(present);
+  }
+  video.requestVideoFrameCallback?.(present);
+  for (const event of ['loadedmetadata','loadeddata','seeked']) {
+    video.addEventListener(event,invalidate);
+  }
+  function pause() {
+    if (!video.paused) video.pause();
+    running = false;
+  }
+  // Keep the original sensor frames available on devices that cannot
+  // decode the wide H.264 stream or disallow muted playback.
+  const key = offset => (offset<0?'early-':'') + Math.abs(offset);
+  function usePreview() {
+    if (preview || trial == null) return;
+    pause();
+    last = undefined;
+    preview = new Image();
+    preview.onload = invalidate;
+    preview.src = new URL('media/eyes-'+key(trial)+'.jpg',import.meta.url);
+    for (const {label} of feeds) label.textContent = 'RGB · 5 Hz';
     invalidate();
-  }).catch(()=>{ root.hidden = true; });
-  return (offset,t,show) => {
-    if (show && !images.has(offset)) {
-      const img = new Image();
-      images.set(offset,img);
-      img.onload = invalidate;
-      img.src = new URL('media/eyes-'+(offset<0?'early-':'')+Math.abs(offset)+'.jpg',import.meta.url);
+  }
+  video.addEventListener('error',usePreview);
+  function load(offset) {
+    pause();
+    trial = offset;
+    views = last = preview = undefined;
+    for (const {label,hd} of feeds) label.textContent = hd;
+    const file = 'media/head-' + key(offset);
+    video.src = new URL(file+'.mp4',import.meta.url);
+    fetch(new URL(file+'.json',import.meta.url)).then(r=>r.json()).then(data=>{
+      if (trial !== offset) return;
+      views = data;
+      invalidate();
+    }).catch(()=>{ if (trial === offset) pause(); });
+  }
+  // During playback the decoder owns the clock, including loop boundaries.
+  // Seek only on explicit time changes, never once per animation frame.
+  function sync(offset,time,rate) {
+    if (trial !== offset) load(offset);
+    if (!views || preview || video.error || !video.readyState) return time;
+    if (!rate) pause();
+    if (!running) {
+      const target = Math.min(time*stretch,video.duration-.001);
+      if (Math.abs(video.currentTime-target)>.001) video.currentTime = target;
+      if (!rate) return time;
+      running = true;
+      video.play().catch(error=>{
+        if (error.name !== 'AbortError' && running && trial === offset) usePreview();
+      });
     }
-    const img = images.get(offset);
-    const frame = Math.min(19,Math.floor(t*5));
-    const snapshot = views?.[offset]?.[frame];
-    root.hidden = !show || !snapshot || !img?.naturalWidth;
-    feeds.forEach(({button,field,ctx},i) => {
-      field.visible = !root.hidden && button.getAttribute('aria-pressed')==='true';
-      if (root.hidden || last===snapshot) return;
-      const n = frame*2+i;
-      ctx.drawImage(img,(n%4)*160,Math.floor(n/4)*120,160,120,0,0,160,120);
+    if (video.playbackRate !== rate*stretch) video.playbackRate = rate*stretch;
+    return Math.min(video.currentTime,video.duration-.001)/stretch;
+  }
+  function draw(time,show) {
+    root.hidden = !show || !views || (preview ? !preview.naturalWidth : last == null && video.readyState<2);
+    if (preview && !root.hidden) {
+      const sample = Math.min(19,Math.floor(time*5));
+      const frame = sample*stretch*fps/5;
+      if (last !== frame) feeds.forEach(({ctx},i)=>{
+        const n = sample*2+i;
+        ctx.drawImage(preview,(n%4)*160,Math.floor(n/4)*120,160,120,0,0,ctx.canvas.width,ctx.canvas.height);
+      });
+      last = frame;
+    } else if (!running || !video.requestVideoFrameCallback || last == null) {
+      paint(time*stretch);
+    }
+    const snapshot = views?.[last];
+    feeds.forEach(({button,field},i) => {
+      field.visible = !root.hidden && !!snapshot && button.getAttribute('aria-pressed')==='true';
+      if (!field.visible) return;
       const u = field.material.uniforms;
       u.eye.value.fromArray(snapshot[i]);
       u.axes.value.fromArray(snapshot[i],3).transpose();
     });
-    if (!root.hidden) last=snapshot;
-  };
+  }
+  return {sync,draw,pause};
 }
