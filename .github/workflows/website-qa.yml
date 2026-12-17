@@ -1,0 +1,51 @@
+name: Website QA
+on:
+  pull_request:
+    branches: [gh-pages]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: RoboSoCo independent review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Match the independently reviewed commit and site tree
+        env:
+          APPROVAL: ${{ vars.ROBOSOCO_QA_APPROVAL }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse HEAD^{tree})
+          if [[ ! "$APPROVAL" =~ ^[0-9a-f]{40}:[0-9a-f]{40}:[0-9a-f]{64}$ || "${APPROVAL%:*}" != "$CANDIDATE:$tree" ]]; then
+            echo "::error::No independent QA approval for this commit and merge tree."
+            exit 1
+          fi
+          echo "Verified $CANDIDATE. Review digest: ${APPROVAL##*:}" >> "$GITHUB_STEP_SUMMARY"
+
+  browser:
+    name: RoboSoCo browser QA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Run the full browser suite against the merge result
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export PW_CHROME="$(command -v google-chrome)"
+          "$PW_CHROME" --version
+          node .github/qa/check.cjs

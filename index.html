@@ -4,30 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RoboSoCo · 纯视觉感知的人形机器人足球仿真与评测平台</title>
-<meta name="description" content="每台机器人只通过自己的相机感知球场。同步查看 K1 和 T2 的第一视角与场外回放，观察它们如何传球和接应。">
+<meta name="description" content="从机器人视角看颠球、传接与射门。">
 <meta name="theme-color" content="#f8fafc">
 <link rel="canonical" href="https://chaosorderai.github.io/RoboSoCo-Website/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RoboSoCo">
 <meta property="og:url" content="https://chaosorderai.github.io/RoboSoCo-Website/">
 <meta property="og:title" content="RoboSoCo · 纯视觉感知的人形机器人足球仿真与评测平台">
-<meta property="og:description" content="每台机器人只通过自己的相机感知球场。同步查看 K1 和 T2 的第一视角与场外回放，观察它们如何传球和接应。">
+<meta property="og:description" content="从机器人视角看颠球、传接与射门。">
 <meta property="og:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="RoboSoCo · 纯视觉感知的人形机器人足球仿真与评测平台">
-<meta name="twitter:description" content="每台机器人只通过自己的相机感知球场。同步查看 K1 和 T2 的第一视角与场外回放，观察它们如何传球和接应。">
+<meta name="twitter:description" content="从机器人视角看颠球、传接与射门。">
 <meta name="twitter:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
 <meta name="twitter:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <link rel="icon" href="./brand.svg">
-<link rel="preload" as="style" href="style.css?v=12">
+<link rel="preload" as="style" href="style.css?v=13">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
 <link rel="modulepreload" href="vision.js?v=6">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=15"></script>
+<script type="module" src="./main.js?v=17"></script>
 <script>
   // Overlap the initial module chain with model downloads on overview visits.
   // A link directly to a replay or Studio should skip all of these requests.
@@ -58,7 +58,7 @@
     }
   }
 </script>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body id="top">
 <header>
@@ -79,8 +79,7 @@
 <section class="hero" aria-labelledby="title">
   <div class="mast">
     <h1 id="title"><img src="wordmark.svg?v=2" width="552" height="124" alt="RoboSoCo"></h1>
-    <p><span lang="zh"><strong>纯视觉感知</strong> · 人形机器人足球仿真与评测平台</span><span lang="en"><strong>Vision-only perception</strong> for humanoid soccer simulation and evaluation</span></p>
-    <div class="scope"><span lang="zh">每台机器人只靠自己的相机判断球和队友的位置。</span><span lang="en">Each robot sees the ball, teammates and pitch only through its own cameras.</span></div>
+    <p><span lang="zh"><strong>纯视觉感知</strong> · 人形机器人足球仿真与评测平台</span><span lang="en"><strong>Vision-only</strong> humanoid soccer simulation and evaluation</span></p>
   </div>
   <div id="world" class="world">
     <picture class="backdrop">
@@ -125,7 +124,7 @@
   <article id="touch" class="replay feature" aria-labelledby="touchTitle">
     <div class="replay-text">
       <h3 id="touchTitle"><span lang="zh">双相机颠球</span><span lang="en">Dual-camera juggling</span></h3>
-      <p id="touchNote"><span lang="zh">左侧是 T2 颠球的场外视角，右侧同步展示头部和胸部下视相机的画面。</span><span lang="en">Watch T2 juggle from the sideline on the left. The two views on the right show what its head and lower-chest cameras see at the same instant.</span></p>
+      <p id="touchNote" class="sr"><span lang="zh">左侧是 T2 颠球的场外视角，右侧同步展示头部和胸部下视相机的画面。</span><span lang="en">Watch T2 juggle from the sideline on the left. The two views on the right show what its head and lower-chest cameras see at the same instant.</span></p>
     </div>
     <video controls playsinline muted loop preload="none" width="990" height="370" data-poster="media/touch.jpg"
       aria-labelledby="touchTitle" aria-describedby="touchNote">
@@ -137,7 +136,7 @@
   <article id="team" class="replay" aria-labelledby="teamTitle">
     <div class="replay-text">
       <h3 id="teamTitle"><span lang="zh">向空当传球</span><span lang="en">Passing into space</span></h3>
-      <p id="teamNote"><span lang="zh">K1 把球传向队友前方的空当。T2 在跑动中调整步幅，赶到四个黄点之间接球。</span><span lang="en">K1 plays the ball ahead of its teammate. T2 adjusts its stride to meet the pass between the four yellow markers.</span></p>
+      <p id="teamNote" class="sr"><span lang="zh">K1 把球传向队友前方的空当。T2 在跑动中调整步幅，赶到四个黄点之间接球。</span><span lang="en">K1 plays the ball ahead of its teammate. T2 adjusts its stride to meet the pass between the four yellow markers.</span></p>
     </div>
     <video controls playsinline muted loop preload="none" width="1152" height="648" data-poster="media/team.jpg"
       aria-labelledby="teamTitle" aria-describedby="teamNote">
@@ -150,7 +149,7 @@
     <div class="replay-text">
       <div class="kicker" id="kitStage"></div>
       <h3 id="kitsTitle"><span lang="zh">训练场套件</span><span lang="en">Training equipment</span></h3>
-      <div id="kitsNote">
+      <div id="kitsNote" class="sr">
         <p class="active"><span lang="zh">球在蓝点上弹起，穿过两个橙点，滚进四个黄点围出的目标区。</span><span lang="en">The ball bounces off the blue spot, passes through the orange gate and rolls into the zone marked by four yellow spots.</span></p>
         <p><span lang="zh">四个中空标志盘依次落地。每个盘直径 18.5 厘米，高 5 厘米。</span><span lang="en">Four hollow disc cones land in a row. Each measures 18.5 cm across and stands 5 cm tall.</span></p>
         <p><span lang="zh">两扇小球门先后落位。左侧球门净宽 1.2 米，右侧净宽 0.9 米。</span><span lang="en">Two mini goals land side by side. The left goal is 1.2 m wide and the right is 0.9 m wide.</span></p>
@@ -178,12 +177,9 @@
 <section id="studio" class="section wrap" aria-labelledby="studioTitle">
   <div class="lede">
     <div>
-      <div class="kicker">WebGL2 Studio</div>
       <h2 id="studioTitle"><span lang="zh">仿真工作台</span><span lang="en">RoboSoCo Studio</span></h2>
     </div>
-    <div><p lang="zh">Booster K1、T1、T2 和宇树 G1 可以同场组队。通过浏览器切换机器人视角和场外视角，把每次触球与裁判记录对照，复盘队员如何跑位和接应。</p>
-    <p lang="en">Field a mixed team of Booster K1, T1, T2 and Unitree G1 robots. Compare each player’s camera feed with the sideline view and the referee’s log to see how a pass comes together.</p>
-    <button class="link" id="fleetOpen"><span lang="zh">查看机型与评测设置</span><span lang="en">Robots and evaluation settings</span> ↗</button></div>
+    <div><button class="link" id="fleetOpen"><span lang="zh">机型与评测设置</span><span lang="en">Robots and evaluation settings</span> ↗</button></div>
   </div>
   <div class="showcase">
     <div class="studio-list" role="group" aria-label="Studio">
@@ -191,7 +187,7 @@
       <button data-view="1" aria-pressed="false"><small>02</small><span lang="zh">场地聚焦</span><span lang="en">Pitch focus</span></button>
       <button data-view="2" aria-pressed="false"><small>03</small><span lang="zh">战术视图</span><span lang="en">Tactical view</span></button>
       <button data-view="3" aria-pressed="false"><small>04</small><span lang="zh">多场总览</span><span lang="en">Multi-pitch</span></button>
-      <p id="studioCopy" aria-live="polite"></p>
+      <p id="studioCopy" class="sr" aria-live="polite"></p>
     </div>
     <button id="zoom" disabled aria-haspopup="dialog"><img alt="Studio" loading="lazy" id="studioImage" width="1280" height="800"><span class="retry" hidden><i lang="zh">截图加载失败，点击重试</i><i lang="en">Image unavailable. Try again</i></span><span class="expand-studio"><i lang="zh">放大截图</i><i lang="en">Enlarge</i> ↗</span></button>
   </div>

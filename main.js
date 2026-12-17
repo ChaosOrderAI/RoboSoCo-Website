@@ -44,9 +44,11 @@ nav.addEventListener('keydown',e=>{
   menu(false);
   (e.shiftKey ? trigger : $('#language')).focus({preventScroll:true});
 });
+function atPageEnd() {
+  return scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+}
 function markSection() {
-  const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight-2;
-  const current = atEnd ? links[links.length-1] : links.findLast(link => $(link.hash).getBoundingClientRect().top < innerHeight * .36);
+  const current = atPageEnd() ? links[links.length-1] : links.findLast(link => $(link.hash).getBoundingClientRect().top < innerHeight * .36);
   for (const link of links) {
     if (link === current) link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
@@ -88,7 +90,7 @@ function showStudio() {
     studioState('loading');
     picture.src = src;
   }
-  picture.alt = 'Studio · ' + $('[data-view="' + view + '"]').innerText.slice(2).trim();
+  picture.alt = tr(zh, en);
   $('#studioCopy').textContent = tr(zh, en);
   select('view', view);
 }
@@ -402,9 +404,15 @@ function translate() {
   markSection();
 }
 $('#language').onclick = () => {
+  const keepEnd = atPageEnd();
   document.documentElement.lang = tr('en','zh-CN');
   remember('lang',tr('zh','en'));
   translate();
+  if (keepEnd) {
+    // Translated labels can change the height of the final section.
+    scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'});
+    markSection();
+  }
 };
 translate();
 
