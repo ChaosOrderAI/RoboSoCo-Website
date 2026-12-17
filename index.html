@@ -22,12 +22,12 @@
 <meta name="twitter:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
 <meta name="twitter:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <link rel="icon" href="./brand.svg">
-<link rel="preload" as="style" href="style.css?v=9">
+<link rel="preload" as="style" href="style.css?v=10">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
 <link rel="modulepreload" href="vision.js?v=4">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=11"></script>
+<script type="module" src="./main.js?v=12"></script>
 <script>
   // Overlap the initial module chain with model downloads on overview visits.
   // A link directly to a replay or Studio should skip all of these requests.
@@ -42,8 +42,8 @@
     if (!document.hidden && !/[?&](view|field)=/.test(location.search)) {
       import('./vision.js?v=4').then(module => module.warmPreview());
     }
-    for (const href of ['pitch.js?v=8','lib/three.module.min.js','lib/three.core.min.js',
-                        'players.js?v=5','scenery.js','lib/meshopt_decoder.module.js',
+    for (const href of ['pitch.js?v=9','lib/three.module.min.js','lib/three.core.min.js',
+                        'players.js?v=6','scenery.js','lib/meshopt_decoder.module.js',
                         'players.bin?v=3','models/grid.bin','scenery.bin','media/trajectories.json']) {
       const hint = document.createElement('link');
       hint.href = href;
@@ -58,7 +58,7 @@
     }
   }
 </script>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body id="top">
 <header>
@@ -171,11 +171,11 @@
       </div>
     </div>
     <div class="kit-player">
-      <video id="kitFilm" controls playsinline muted loop preload="none" width="1440" height="900" data-poster="media/kits.jpg?v=5"
+      <video id="kitFilm" controls playsinline muted loop preload="none" width="1440" height="900" data-poster="media/kits.jpg?v=6"
         aria-labelledby="kitsTitle" aria-describedby="kitsNote">
-        <source src="media/kits.mp4?v=5" type="video/mp4">
-        <source src="media/kits.webm?v=5" type="video/webm">
-        <a href="media/kits.mp4?v=5"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
+        <source src="media/kits.mp4?v=6" type="video/mp4">
+        <source src="media/kits.webm?v=6" type="video/webm">
+        <a href="media/kits.mp4?v=6"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
       </video>
       <div class="chapters" role="group" aria-labelledby="kitsTitle">
         <button data-start="0" aria-controls="kitFilm" aria-current="true"><span lang="zh">彩点划区</span><span lang="en">Zones</span></button>

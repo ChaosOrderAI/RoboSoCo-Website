@@ -1,6 +1,6 @@
 import * as T from './lib/three.module.min.js';
 import {offset} from './vision.js?v=4';
-import {loadPlayers} from './players.js?v=5';
+import {loadPlayers} from './players.js?v=6';
 import {loadScenery} from './scenery.js';
 
 const clamp = T.MathUtils.clamp, mix = T.MathUtils.lerp;
@@ -30,20 +30,22 @@ function footprint(color) {
       eye: {value:new T.Vector3()}, axes: {value:new T.Matrix3()},
       tint: {value:new T.Color(color)}, halfY:{value:Math.tan(58*Math.PI/360)}
     },
-    transparent:true, depthWrite:false, side:T.DoubleSide,
+    transparent:true, depthWrite:false, side:T.FrontSide,
     vertexShader:`
-      varying vec3 p;
+      uniform vec3 eye;
+      uniform mat3 axes;
+      varying vec3 ray;
       void main() {
-        p = position;
+        // Affine in the pitch coordinates. Perspective interpolation gives
+        // the same ray without repeating the transform for every fragment.
+        ray = (position - eye) * axes;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform vec3 eye, tint;
-      uniform mat3 axes;
+      uniform vec3 tint;
       uniform float halfY;
-      varying vec3 p;
+      varying vec3 ray;
       void main() {
-        vec3 ray = (p - eye) * axes;
         if(ray.z >= 0.) discard;
         vec2 side = abs(ray.xy) / (-ray.z * halfY * vec2(4./3.,1.));
         float edge = 1. - max(side.x,side.y);
@@ -60,6 +62,27 @@ function footprint(color) {
   field.visible = false;
   field.renderOrder = 2;
   return field;
+}
+
+// Optional local diagnostic. Count submitted 3D frames, excluding animation
+// callbacks that only present a video frame or wait for the graphics queue.
+function frameMeter(note) {
+  let start, count = 0;
+  return now => {
+    if (now == null) {
+      start = undefined;
+      count = 0;
+      delete note.dataset.fps;
+    } else if (start == null) {
+      start = now;
+    } else {
+      count++;
+      if (now - start < 1000) return;
+      note.dataset.fps = (1000*count/(now-start)).toFixed(1);
+      start = now;
+      count = 0;
+    }
+  };
 }
 
 export async function stadium(stage, records, invalidate, enter, fallback, cameras) {
@@ -186,6 +209,8 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   // frame. The video clock and pointer events stay on the browser timeline.
   const gl = renderer.getContext();
   const pending = [];
+  const meter = new URLSearchParams(location.search).get('fps') === '1'
+    ? frameMeter(document.querySelector('#sourceNote')) : null;
   function render(time, now, playing=false) {
     while (pending.length) {
       if (playing && !transition && gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED) {
@@ -266,8 +291,8 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     const detail = many.visible ? 'grid' : high.detail(settled ? 'native' : chasing ? 'high' : 'grid');
     if (stage.dataset.detail !== detail) stage.dataset.detail = detail;
     if (many.visible) {
+      const base = grid ? time : arrayTime(active,time);
       for (let i=0;i<32;i++) {
-        const base = grid ? time : arrayTime(active,time);
         update(models[i], balls[i], i, localTime(i,base));
       }
     }
@@ -297,6 +322,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     }
     cameras.draw(time,one.visible && !transition && !chasing && !grid,fields);
     renderer.render(scene,camera);
+    meter?.(playing ? now : null);
     if (playing) pending.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0));
     return !!transition;
   }
@@ -362,6 +388,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
     } else orbit(dir[0]*.15,-dir[1]*.1);
   };
   function suspend() {
+    meter?.(null);
     clearTimeout(detailTimer);
     detailTimer = null;
   }

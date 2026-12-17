@@ -41,6 +41,7 @@ html[lang=en] .mast p{font-size:clamp(18px,1.42vw,26px);letter-spacing:-.036em}
 #stage canvas{display:block;width:100%;height:100%}
 .backdrop img{position:absolute;width:100%;height:100%;object-fit:contain;border-radius:6px}
 .ready .backdrop{visibility:hidden}
+#sourceNote[data-fps]::after{content:"  ·  " attr(data-fps) " FPS";white-space:pre;color:inherit}
 .player-label,.field-name{position:absolute;top:0;left:0;pointer-events:none;visibility:hidden;color:white;font:700 12px/1 Inter,sans-serif;letter-spacing:.015em;border-radius:4px;background:#163fef;box-shadow:0 1px 3px #10111724;padding:5px 8px;will-change:transform}
 .player-label:after{content:"";position:absolute;top:100%;left:calc(50% - 3px);border:solid transparent;border-width:4px 3px 0;border-top-color:var(--color,#163fef)}
 #tagB,.field-name{--color:#111525;background:var(--color)}

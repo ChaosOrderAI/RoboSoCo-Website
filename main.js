@@ -329,7 +329,7 @@ function fallback() {
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=8'),
+    import('./pitch.js?v=9'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
   viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback,cameras);

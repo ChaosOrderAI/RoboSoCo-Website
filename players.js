@@ -38,7 +38,7 @@ async function geometry(level) {
   }
   const position = new Float32Array(count*3), normal = new Float32Array(count*3);
   const uv = new Float32Array(count*2), color = new Uint8Array(count*3);
-  const bone = new Uint8Array(count*4), weight = new Uint8Array(count*4);
+  const bone = new Uint8Array(count);
   const triangles = count>65535 ? new Uint32Array(indices) : new Uint16Array(indices);
   let v = 0, f = 0;
   for (const part of parts) {
@@ -79,8 +79,7 @@ async function geometry(level) {
       color.set(rgb,k*3);
       uv[k*2] = part.uv ? (part.tex+part.uv[i*2])/3 : 5/6;
       uv[k*2+1] = part.uv ? part.uv[i*2+1] : .5;
-      bone[k*4] = b;
-      weight[k*4] = 1;
+      bone[k] = b;
     }
     for (let i=f;i<f+n;i++) triangles[i] += v;
     v += part.v;
@@ -92,20 +91,26 @@ async function geometry(level) {
   g.setAttribute('normal',new T.BufferAttribute(normal,3));
   g.setAttribute('color',new T.BufferAttribute(color,3,true));
   g.setAttribute('uv',new T.BufferAttribute(uv,2));
-  g.setAttribute('skinIndex',new T.BufferAttribute(bone,4));
-  g.setAttribute('skinWeight',new T.BufferAttribute(weight,4));
+  g.setAttribute('linkIndex',new T.BufferAttribute(bone,1));
   g.setIndex(new T.BufferAttribute(triangles,1));
   g.name = level;
   return g;
 }
 
-// Every vertex belongs to one rigid link (weight.x = 1). The standard
-// four-bone blend does three redundant texture lookups per vertex per pass.
-function rigidLinks(shader) {
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <skinbase_vertex>', 'mat4 linkMatrix = bindMatrixInverse * getBoneMatrix(skinIndex.x) * bindMatrix;')
-    .replace('#include <skinnormal_vertex>', 'objectNormal = mat3(linkMatrix) * objectNormal;')
-    .replace('#include <skinning_vertex>', 'transformed = (linkMatrix * vec4(transformed, 1.0)).xyz;');
+// Each vertex follows one rigid body. The two robots use 55 matrices,
+// small enough to upload once per draw instead of fetching a bone texture
+// four times per vertex. Colour and depth passes share the exact same pose.
+function rigidLinks(material, matrices) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.linkTransforms = {value:matrices};
+    shader.vertexShader = `attribute float linkIndex;
+      uniform mat4 linkTransforms[${matrices.length / 16}];
+    ` + shader.vertexShader
+      .replace('#include <skinbase_vertex>', 'mat4 linkMatrix = linkTransforms[int(linkIndex)];')
+      .replace('#include <skinnormal_vertex>', 'objectNormal = mat3(linkMatrix) * objectNormal;')
+      .replace('#include <skinning_vertex>', 'transformed = (linkMatrix * vec4(transformed, 1.0)).xyz;');
+  };
+  return material;
 }
 
 export async function loadPlayers() {
@@ -124,19 +129,18 @@ export async function loadPlayers() {
   map.needsUpdate = true;
   const material = new T.MeshPhongMaterial({vertexColors:true,map,shininess:24,specular:0x1c1d21});
   const depth = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
-  depth.onBeforeCompile = material.onBeforeCompile = rigidLinks;
   const levels = {grid};
   const requests = new Map();
   function createPair() {
     const group = new T.Group();
-    const mesh = new T.SkinnedMesh(grid,material);
-    mesh.customDepthMaterial = depth;
+    const matrices = new Float32Array(16*(k1+t2));
+    // Each pitch owns its uniforms. Three shares the compiled programs.
+    const mesh = new T.Mesh(grid,rigidLinks(material.clone(),matrices));
+    mesh.customDepthMaterial = rigidLinks(depth.clone(),matrices);
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    const skeleton = new T.Skeleton(Array.from({length:k1+t2},()=>new T.Bone()));
-    mesh.bindMode = T.DetachedBindMode;
-    mesh.bind(skeleton,new T.Matrix4());
+    const transform = new T.Matrix4();
     group.add(mesh);
     const p = new T.Vector3(), q = new T.Quaternion(), next = new T.Quaternion();
     const scale = new T.Vector3(1,1,1);
@@ -151,7 +155,7 @@ export async function loadPlayers() {
           (data[a+2]*(1-t)+data[a+9]*t)*.0001);
         q.fromArray(data,a+3).normalize();
         if (t) q.slerp(next.fromArray(data,a+10).normalize(),t);
-        skeleton.bones[i].matrixWorld.compose(p,q,scale);
+        transform.compose(p,q,scale).toArray(matrices,i*16);
       }
       return group;
     };
@@ -159,7 +163,10 @@ export async function loadPlayers() {
       mesh.geometry = levels[level] || grid;
       return mesh.geometry.name;
     };
-    group.dispose = () => skeleton.dispose();
+    group.dispose = () => {
+      mesh.material.dispose();
+      mesh.customDepthMaterial.dispose();
+    };
     return group;
   }
   createPair.load = level => {
