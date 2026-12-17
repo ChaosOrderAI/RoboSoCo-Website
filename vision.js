@@ -2,7 +2,7 @@
 const trials = [0,80,-80,200,-200];
 export const offset = i => trials[i%trials.length];
 
-export function vision(invalidate) {
+export function vision(invalidate, canShow) {
   const root = document.querySelector('#eyes');
   const feeds = Array.from(root.querySelectorAll('.feed'),(feed,i) => {
     const button = feed.querySelector('.projection');
@@ -36,6 +36,16 @@ export function vision(invalidate) {
     video.requestVideoFrameCallback(present);
   }
   video.requestVideoFrameCallback?.(present);
+  // A full WebGL queue can skip the draw that would reveal the feeds.
+  // Copy the first decoded pair directly, leaving ongoing presentation
+  // and reduced-motion seeking on their original clocks.
+  function firstPair() {
+    if (trial == null || last != null || preview || video.error || video.seeking ||
+        video.readyState < 2 || !canShow(trial)) return;
+    draw(video.currentTime, true);
+  }
+  video.addEventListener('loadeddata', firstPair);
+  video.addEventListener('seeked', firstPair);
   for (const event of ['loadedmetadata','loadeddata','seeked']) {
     video.addEventListener(event,invalidate);
   }
@@ -82,6 +92,7 @@ export function vision(invalidate) {
     }
     if (video.src !== src) video.src = src;
     else if (video.error) usePreview();
+    else firstPair();
     feeds.forEach(({enlarge},i) => {
       enlarge.dataset.src = new URL(file+(i ? '-t2' : '-k1')+'.mp4?v=2',import.meta.url);
     });
