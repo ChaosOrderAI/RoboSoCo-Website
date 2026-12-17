@@ -209,16 +209,53 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   // frame. The video clock and pointer events stay on the browser timeline.
   const gl = renderer.getContext();
   const pending = [];
-  const meter = new URLSearchParams(location.search).get('fps') === '1'
-    ? frameMeter(document.querySelector('#sourceNote')) : null;
+  const params = new URLSearchParams(location.search);
+  const meter = params.get('fps') === '1' ? frameMeter(document.querySelector('#sourceNote')) : null;
+  // Use measured backpressure, not screen size or user-agent guesses. Ignore
+  // startup, mode changes and interruptions. Once sustained drops are detected,
+  // keep the choice for this visit to avoid oscillation as performance improves.
+  const adapt = params.get('detail') !== 'full';
+  let limited = false, windowStart, missed = 0, samples = 0;
+  const requested = new Set();
+  function sampleLoad(now, eligible, blocked) {
+    if (!adapt || limited) return;
+    if (!eligible || windowStart == null || now - windowStart > 1500) {
+      windowStart = eligible ? now : undefined;
+      missed = samples = 0;
+      return;
+    }
+    samples++;
+    if (blocked) missed++;
+    const elapsed = now - windowStart;
+    if (elapsed < 900) return;
+    // Don't penalize e.g. a 120 Hz panel already sustaining 60 rendered fps.
+    limited = missed >= 6 && (samples-missed)*1000 < 54*elapsed;
+    windowStart = now;
+    samples = missed = 0;
+  }
+  function wideDetail(pixelsPerMetre) {
+    // The distance meshes use the exact same links, kit UVs and recorded
+    // poses. Keep estimated simplification error below half a display pixel.
+    const level = pixelsPerMetre <= 120 ? 'distant' : pixelsPerMetre <= 240 ? 'medium' : 'grid';
+    if (level !== 'grid' && !requested.has(level)) {
+      requested.add(level);
+      createPair.load(level).then(invalidate).catch(()=>{ stage.dataset[level] = 'unavailable'; });
+    }
+    return level;
+  }
   function render(time, now, playing=false) {
+    const eligible = playing && !transition && (mode === 'single' || mode === 'top');
     while (pending.length) {
-      if (playing && !transition && gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED) {
-        if (pending.length >= 2) return true;
+      if (playing && gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED) {
+        if (pending.length >= 2) {
+          sampleLoad(now,eligible,true);
+          return true;
+        }
         break;
       }
       gl.deleteSync(pending.shift());
     }
+    sampleLoad(now,eligible,false);
     const grid = mode === 'array', chasing = mode === 'chase', top = mode === 'top';
     const point = cells[active];
     one.position.copy(point);
@@ -288,11 +325,20 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
       highStarted = true;
       createPair.load('high').then(invalidate).catch(() => { stage.dataset.high = 'unavailable'; });
     }
-    const detail = many.visible ? 'grid' : high.detail(settled ? 'native' : chasing ? 'high' : 'grid');
+    let level = settled ? 'native' : chasing ? 'high' : 'grid';
+    if (limited && eligible && !many.visible) {
+      // Include the near side of the play, not just the pitch centre.
+      level = wideDetail(canvas.height/pose.span * dist/Math.max(1,dist-4));
+    }
+    const detail = many.visible ? 'grid' : high.detail(level);
     if (stage.dataset.detail !== detail) stage.dataset.detail = detail;
     if (many.visible) {
       const base = grid ? time : arrayTime(active,time);
+      // Each tile is 1/8 the width of the grid. Use the same screen-space
+      // budget here, without triggering a lower level in single-pitch mode.
+      const distant = adapt && playing ? wideDetail(canvas.height/pose.span) : 'grid';
       for (let i=0;i<32;i++) {
+        models[i].detail(distant);
         update(models[i], balls[i], i, localTime(i,base));
       }
     }
@@ -389,6 +435,7 @@ export async function stadium(stage, records, invalidate, enter, fallback, camer
   };
   function suspend() {
     meter?.(null);
+    windowStart = undefined;
     clearTimeout(detailTimer);
     detailTimer = null;
   }

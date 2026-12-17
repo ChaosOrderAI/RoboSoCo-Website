@@ -27,7 +27,7 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
 <link rel="modulepreload" href="vision.js?v=4">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=12"></script>
+<script type="module" src="./main.js?v=13"></script>
 <script>
   // Overlap the initial module chain with model downloads on overview visits.
   // A link directly to a replay or Studio should skip all of these requests.
@@ -42,7 +42,7 @@
     if (!document.hidden && !/[?&](view|field)=/.test(location.search)) {
       import('./vision.js?v=4').then(module => module.warmPreview());
     }
-    for (const href of ['pitch.js?v=9','lib/three.module.min.js','lib/three.core.min.js',
+    for (const href of ['pitch.js?v=10','lib/three.module.min.js','lib/three.core.min.js',
                         'players.js?v=6','scenery.js','lib/meshopt_decoder.module.js',
                         'players.bin?v=3','models/grid.bin','scenery.bin','media/trajectories.json']) {
       const hint = document.createElement('link');
@@ -243,8 +243,8 @@
   <p lang="en">In the paired passing test, K1 and T2 run separately with no radio. Only head RGB conveys the field scene. Joint, foot and inertial sensors report the robot’s own motion. A separate referee checks contact and control.</p>
   <p lang="zh">两路头部相机按原始视场离线渲染。点击小窗可查看 1440 × 1080 高清回放，默认半速为每秒 60 帧。双人专项中策略实际接收的图像为 160 × 120，每秒 5 帧。</p>
   <p lang="en">Both head views are rendered offline with the original field of view. Open either preview for the 1440 × 1080 replay. The default half-speed replay runs at 60 fps. Each passing policy receives 160 × 120 images at 5 Hz.</p>
-  <p lang="zh">首屏的 K1、T2、球场和足球来自同一份 MuJoCo 传球场景。单场播放采用 Studio 的轻量网格，暂停后加载原始网格以查看完整细节。多场视图用同源远景网格循环展示仿真回放。</p>
-  <p lang="en">The K1, T2, pitch and ball come from the same MuJoCo passing scene. Single-pitch playback uses Studio’s lighter meshes and loads the originals when paused. The multi-pitch view repeats recorded plays using Studio’s distance meshes.</p>
+  <p lang="zh">首屏的 K1、T2、球场和足球来自同一份 MuJoCo 传球场景。远景播放根据绘制速度和机器人在画面中的大小选择同源网格。暂停后加载原始网格以查看完整细节。多场视图循环展示仿真回放。</p>
+  <p lang="en">The K1, T2, pitch and ball come from the same MuJoCo passing scene. Wide views adapt mesh detail to rendering speed and the robots’ size on screen. Pausing loads the original meshes. The multi-pitch view repeats recorded plays.</p>
   <p><a class="link" href="https://github.com/BoosterRobotics/booster_assets/tree/12a97516f57469078707afb587a5f84c1cb110d1">Booster Robotics · K1 / T2</a> · <a class="link" href="lib/BOOSTER-LICENSE.txt">BSD-3-Clause</a></p>
  </div>
 </dialog>

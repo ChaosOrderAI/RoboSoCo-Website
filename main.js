@@ -15,10 +15,15 @@ function remember(key, value, hash = location.hash) {
   else params.set(key, value);
   history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + hash);
 }
-function setProgress(range, output, time) {
-  range.value = time * 1000;
-  range.style.setProperty('--at', time * 25 + '%');
-  output.textContent = time.toFixed(2) + ' / 4.00 s';
+const scrub = $('#scrub'), clock = $('#clock');
+function setProgress(time) {
+  // At half speed, multiple refreshes can land on one 10 ms slider step.
+  const ms = Math.round(time*100)*10;
+  if (scrub.valueAsNumber !== ms) scrub.valueAsNumber = ms;
+  const label = (ms/1000).toFixed(2) + ' / 4.00 s';
+  if (clock.textContent === label) return;
+  scrub.style.setProperty('--at', ms/40 + '%');
+  clock.textContent = label;
 }
 function labelPlay(button, playing) {
   pressed(button, playing);
@@ -271,7 +276,7 @@ closeup.onerror = ()=>{
 closeup.ontimeupdate = () => {
   if (!cameraDialog.open || closeup.seeking || !closeup.readyState) return;
   time = closeup.currentTime/2;
-  setProgress($('#scrub'),$('#clock'),time);
+  setProgress(time);
 };
 cameraDialog.addEventListener('close',()=>{
   if (closeup.readyState || closeup.seeking) time = closeup.currentTime/2;
@@ -295,7 +300,7 @@ function render(now) {
   if (show) time = cameras.sync(offset(field),time,playing ? rate : 0);
   if (!viewer) cameras.draw(time,show);
   const moving = viewer?.render(time,now,playing);
-  setProgress($('#scrub'),$('#clock'),time);
+  setProgress(time);
   if (moving || playing) requestDraw();
 }
 function requestDraw() {
@@ -329,7 +334,7 @@ function fallback() {
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=9'),
+    import('./pitch.js?v=10'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
   viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback,cameras);
@@ -342,7 +347,23 @@ async function loadWorld() {
 }
 
 function startPlayback() {
-  $('#motion').onclick = () => {
+  const motion = $('#motion');
+  // A browser can suppress the next synthesized click immediately after a
+  // swipe. Handle a stationary single tap once, leaving scroll and pinch alone.
+  let tap;
+  motion.addEventListener('touchstart', e => {
+    tap = e.touches.length === 1 ? e.touches[0] : null;
+  }, {passive:true});
+  motion.addEventListener('touchcancel', () => { tap = null; });
+  motion.addEventListener('touchend', e => {
+    const start = tap, end = e.changedTouches[0];
+    tap = null;
+    if (!start || e.touches.length || !e.cancelable || start.identifier !== end.identifier ||
+        Math.hypot(start.clientX-end.clientX,start.clientY-end.clientY)>8) return;
+    e.preventDefault();
+    motion.click();
+  }, {passive:false});
+  motion.onclick = () => {
     playing = !playing;
     last = 0;
     labelPlay($('#motion'),playing);
@@ -361,7 +382,7 @@ function startPlayback() {
       closeup.pause();
       closeup.currentTime = Math.min(time*2,7.999);
     }
-    setProgress($('#scrub'),$('#clock'),time);
+    setProgress(time);
     requestDraw();
   };
   document.addEventListener('visibilitychange',() => {
