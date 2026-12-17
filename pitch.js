@@ -223,10 +223,15 @@ export async function stadium(stage, invalidate, enter, fallback, cameras) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, width<720 ? 2 : 1.5,Math.sqrt(1450000/(width*height))));
     renderer.setSize(width,fullHeight,false);
     camera.setViewOffset(width,height,0,-headroom,width,fullHeight);
-    invalidate();
   }
   fit();
-  const resize = new ResizeObserver(fit);
+  // Leave the last frame intact while the pitch is offscreen. Changing
+  // drawing-buffer size and drawing its replacement must happen together.
+  let resizePending = false;
+  const resize = new ResizeObserver(() => {
+    resizePending = true;
+    invalidate();
+  });
   resize.observe(stage);
   resize.observe(mast);
   let active = 0, mode = 'chase', hovered = -1, drag, transition;
@@ -299,6 +304,10 @@ export async function stadium(stage, invalidate, enter, fallback, cameras) {
     return level;
   }
   function render(time, now, playing=false) {
+    if (resizePending) {
+      resizePending = false;
+      fit();
+    }
     const eligible = playing && !transition && mode === 'chase';
     while (pending.length) {
       if (playing && gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED) {
