@@ -67,12 +67,24 @@ function data(id,bytes) {
   assert(Buffer.from(text,'base64').equals(bytes));
   return '<script type="application/octet-stream" id="opening-'+id+'" data-size="'+bytes.length+'">'+text+'</script>';
 }
-const payload = [data('motion',near),data('turf',grass.subarray(0,cut))].join('\n');
+// Put the font rules after the scene. The browser can paint the title
+// without waiting for fonts or scheduling them ahead of the camera.
+const css = read('style.css','utf8');
+const faces = css.match(/^@font-face.*$/gm);
+assert.equal(faces.length,2);
+const payload = [
+  data('motion',near),
+  '<script>window.roboSoCoMotion?.()</script>',
+  data('base',base),
+  data('turf',grass.subarray(0,cut)),
+  data('turf-end',grass.subarray(cut)),
+  '<style id="site-fonts">\n'+faces.join('\n')+'\n</style>'
+].join('\n');
 assert(!/<\/script/i.test(app));
 const html = read('index.html','utf8')
   .replace(/(<img id="brand-mark" src=")[^"]+"/,'$1data:image/svg+xml;base64,'+read('brand.svg').toString('base64')+'"')
   .replace(/<script id="site-app" type="module" async>[\s\S]*?(?=\n\s*<\/body>)/,()=>'<script id="site-app" type="module" async>'+app+'</script>\n'+payload)
-  .replace(/<style id="site-style">[\s\S]*?<\/style>/,()=>'<style id="site-style">\n'+read('style.css','utf8')+'</style>')
+  .replace(/<style id="site-style">[\s\S]*?<\/style>/,()=>'<style id="site-style">\n' + css.replace(/^@font-face.*\n/gm,'') + '</style>')
   .replace(/(<h1 id="title"><img src=")[^"]+"/,'$1data:image/svg+xml;base64,'+read('wordmark.svg').toString('base64')+'"');
 assert(html.includes(app) && html.includes(payload));
 write('index.html',html);

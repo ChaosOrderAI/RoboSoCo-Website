@@ -33,7 +33,7 @@ function resources(nav,marks,box,lines) {
   note.style.cssText='margin:6px 0;line-height:1.55';
   details.append(note);
   const title = '发起 / 请求前 / 等待 / 接收 / 结束 (ms) · 传输 / 响应体 (KiB) · 协议 / 状态';
-  lines.push('HTML 内含 3D 引擎、近景动作和部分草皮纹理。');
+  lines.push('HTML 内含 3D 引擎、近景动作、场地和完整草皮纹理。');
   lines.push('逐资源测速 · 仅同站已记录请求，分段视频分行',title);
   const round = n=>Number.isFinite(n) && n>=0 ? String(Math.round(n)) : '—';
   const kib = n=>Number.isFinite(n) ? (n/1024).toFixed(1) : '—';
