@@ -72,7 +72,8 @@ export function start(marks) {
     const detail = document.createElement('p');
     detail.style.cssText='margin:10px 0;font-size:12px;color:#53627b;overflow-wrap:anywhere';
     detail.textContent = (marks.titlePaint ? '标题显示 '+seconds(marks.titlePaint)+'。' : '')+
-      (marks.coverPaint ? '球场封面显示 '+seconds(marks.coverPaint)+'。' : '')+
+      // Element Timing can report alt text after an image fails. Require a loaded bitmap.
+      (marks.cover && marks.coverPaint && document.querySelector('.backdrop img')?.naturalWidth ? '球场封面显示 '+seconds(marks.coverPaint)+'。' : '')+
       (input.length ? '拖动事件至提交 P95 '+ms(p95(input.sort((a,b)=>a-b)))+'。' : '')+
       (slow ? '场景依赖最后收到 '+slow.name.split('/').at(-1).split('?')[0]+' · '+seconds(slow.responseEnd)+'。' : '')+
       (error?'':'P95 和最长为帧间隔，>50ms 为次数。')+'仅本机显示，请截图或复制结果。';
