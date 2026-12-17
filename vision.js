@@ -15,7 +15,8 @@ export function vision(invalidate) {
   });
   // One side-by-side frame keeps both heads on the same simulation step.
   // Camera transforms are recorded at 120 Hz, previews at 60 Hz.
-  const video = document.createElement('video');
+  const video = window.roboSoCoPreview || document.createElement('video');
+  delete window.roboSoCoPreview;
   video.playsInline = video.muted = video.loop = true;
   const fps = 60;
   let trial, views, last, preview, running = false;

@@ -18,10 +18,10 @@ function resources(nav,marks,box,lines) {
     .filter(r=>r.name.startsWith(base) && !r.name.startsWith(base+'device-test.js'))
     .sort((a,b)=>a.startTime-b.startTime);
   const name = r=>r===nav ? 'HTML' : new URL(r.name).pathname.split('/').pop();
-  const last = entries.filter(r=>r.responseEnd<=marks.ready &&
-    /^(pitch\.bundle\.js|((near-)?kickoff|variants|(base-)?scenery|turf-[ab])\.bin)$/.test(name(r)) &&
-    (!r.responseStatus || r.responseStatus<400)).sort((a,b)=>b.responseEnd-a.responseEnd)[0];
   const items = nav ? [nav,...entries] : entries;
+  const last = items.filter(r=>r.responseEnd<=marks.ready &&
+    (r===nav || /^(pitch\.bundle\.js|((near-)?kickoff|variants|(base-)?scenery|turf-[ab])\.bin)$/.test(name(r))) &&
+    (!r.responseStatus || r.responseStatus<400)).sort((a,b)=>b.responseEnd-a.responseEnd)[0];
   const details = document.createElement('details');
   details.style.cssText='margin:10px 0;color:#28374c;font-size:12px';
   const summary = document.createElement('summary');
@@ -33,6 +33,7 @@ function resources(nav,marks,box,lines) {
   note.style.cssText='margin:6px 0;line-height:1.55';
   details.append(note);
   const title = '发起 / 请求前 / 等待 / 接收 / 结束 (ms) · 传输 / 响应体 (KiB) · 协议 / 状态';
+  lines.push('HTML 内含 3D 引擎、近景动作和部分草皮纹理。');
   lines.push('逐资源测速 · 仅同站已记录请求，分段视频分行',title);
   const round = n=>Number.isFinite(n) && n>=0 ? String(Math.round(n)) : '—';
   const kib = n=>Number.isFinite(n) ? (n/1024).toFixed(1) : '—';
