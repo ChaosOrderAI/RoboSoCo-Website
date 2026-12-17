@@ -51,6 +51,7 @@ html[lang=en] .mast p{font-size:clamp(18px,1.42vw,26px);letter-spacing:-.036em}
 .tabs,.try{display:flex;align-items:center}
 .tabs{gap:3px}
 .tabs button,.try,.link{font-size:14px;font-weight:550;letter-spacing:-.01em;white-space:nowrap}
+.tabs button[aria-busy=true]{cursor:progress;text-decoration:underline;text-underline-offset:4px}
 .tabs button{height:38px;min-width:48px;padding:0 15px;border-radius:30px}
 #views,.try,#sourceNote[data-fps]{pointer-events:auto;color:white;background:rgb(12 16 24 / 82%);border-radius:28px;box-shadow:0 2px 10px #0b16251a}
 #views{padding:3px}

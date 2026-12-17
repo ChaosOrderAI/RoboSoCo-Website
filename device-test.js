@@ -10,6 +10,55 @@ function stats(gaps) {
     String(sorted.filter(t=>t>50).length),ms(sorted.at(-1))];
 }
 
+// Read only completed first-party entries at the end of the trial. Multiple
+// Range requests belong to separate rows. Never include URLs or query data.
+function resources(nav,marks,box,lines) {
+  const base = new URL('.',location.href).href;
+  const entries = performance.getEntriesByType('resource')
+    .filter(r=>r.name.startsWith(base) && !r.name.startsWith(base+'device-test.js'))
+    .sort((a,b)=>a.startTime-b.startTime);
+  const name = r=>r===nav ? 'HTML' : new URL(r.name).pathname.split('/').pop();
+  const last = entries.filter(r=>r.responseEnd<=marks.ready &&
+    /^(pitch\.bundle\.js|((near-)?kickoff|variants|(base-)?scenery|turf-[ab])\.bin)$/.test(name(r)) &&
+    (!r.responseStatus || r.responseStatus<400)).sort((a,b)=>b.responseEnd-a.responseEnd)[0];
+  const items = nav ? [nav,...entries] : entries;
+  const details = document.createElement('details');
+  details.style.cssText='margin:10px 0;color:#28374c;font-size:12px';
+  const summary = document.createElement('summary');
+  summary.textContent='逐资源测速 · '+items.length+' 条 · 复制结果含明细';
+  summary.style.cssText='cursor:pointer;font-weight:650;padding:4px 0';
+  details.append(summary);
+  const note = document.createElement('p');
+  note.textContent='单位 ms、KiB。发起和结束从打开页面算起。请求前含排队与建连，等待从请求发出算到首字节。仅列浏览器已记录的同站请求，分段视频可能有多条。';
+  note.style.cssText='margin:6px 0;line-height:1.55';
+  details.append(note);
+  const title = '发起 / 请求前 / 等待 / 接收 / 结束 (ms) · 传输 / 响应体 (KiB) · 协议 / 状态';
+  lines.push('逐资源测速 · 仅同站已记录请求，分段视频分行',title);
+  const round = n=>Number.isFinite(n) && n>=0 ? String(Math.round(n)) : '—';
+  const kib = n=>Number.isFinite(n) ? (n/1024).toFixed(1) : '—';
+  for (const r of items) {
+    const timing = [round(r.startTime),
+      r.requestStart ? round(r.requestStart-r.startTime) : '—',
+      r.requestStart && r.responseStart ? round(r.responseStart-r.requestStart) : '—',
+      r.responseStart ? round(r.responseEnd-r.responseStart) : '—',
+      round(r.responseEnd)];
+    const sizes = [kib(r.transferSize),kib(r.encodedBodySize)];
+    const status = (r.nextHopProtocol||'—')+' / '+(r.responseStatus||'—');
+    lines.push(name(r)+'  '+timing.join(' / ')+' · '+sizes.join(' / ')+' · '+status);
+    const block = document.createElement('div');
+    block.style.cssText='border-top:1px solid #dbe1e9;padding:7px 0;line-height:1.65;font-variant-numeric:tabular-nums;overflow-wrap:anywhere';
+    const label = document.createElement('strong');
+    label.textContent=name(r)+' · '+status;
+    block.append(label,document.createElement('br'),
+      '发起 '+timing[0]+'　请求前 '+timing[1]+'　等待 '+timing[2],document.createElement('br'),
+      '接收 '+timing[3]+'　结束 '+timing[4],document.createElement('br'),
+      '传输 '+sizes[0]+'　响应体 '+sizes[1]+' KiB');
+    details.append(block);
+  }
+  box.append(details);
+  return last ? '场景依赖最后收到 '+name(last)+' · '+seconds(last.responseEnd)+'。' : '';
+}
+
 export function start(marks) {
   const stage = document.querySelector('#stage'), world = document.querySelector('#world');
   const nav = performance.getEntriesByType('navigation')[0];
@@ -64,20 +113,21 @@ export function start(marks) {
       row(['播放',...stats(idle)]);
       row(['拖动',...stats(drag)]);
     }
-    const files = performance.getEntriesByType('resource').filter(r=>
-      r.name.startsWith(location.origin+'/') && !r.name.includes('device-test.js') &&
-      r.startTime <= (marks.ready ?? performance.now()));
-    const slow = files.filter(r=>r.responseEnd <= marks.ready && /\.(js|bin|json)(\?|$)/.test(r.name) &&
-      !/\/(high[.]bin|head-.*[.]json)/.test(r.name)).sort((a,b)=>b.responseEnd-a.responseEnd)[0];
+    const list = document.createElement('div');
+    const rows = [];
+    const slow = resources(nav,marks,list,rows);
     const detail = document.createElement('p');
     detail.style.cssText='margin:10px 0;font-size:12px;color:#53627b;overflow-wrap:anywhere';
     detail.textContent = (marks.titlePaint ? '标题显示 '+seconds(marks.titlePaint)+'。' : '')+
       // Element Timing can report alt text after an image fails. Require a loaded bitmap.
       (marks.cover && marks.coverPaint && document.querySelector('.backdrop img')?.naturalWidth ? '球场封面显示 '+seconds(marks.coverPaint)+'。' : '')+
       (input.length ? '拖动事件至提交 P95 '+ms(p95(input.sort((a,b)=>a-b)))+'。' : '')+
-      (slow ? '场景依赖最后收到 '+slow.name.split('/').at(-1).split('?')[0]+' · '+seconds(slow.responseEnd)+'。' : '')+
+      slow+
+      '引擎调用 '+seconds(marks.engineRequested)+'，模块就绪 '+seconds(marks.engineReady)+'。'+
+      '相机启动 '+seconds(marks.previewStart)+'，视频数据就绪事件 '+seconds(marks.previewDecoded)+'。'+
+      (marks.previewFallback?'相机已尝试图片回退。':'')+
       (error?'':'P95 和最长为帧间隔，>50ms 为次数。')+'仅本机显示，请截图或复制结果。';
-    lines.push(detail.textContent);
+    lines.push(detail.textContent,...rows);
     box.append(detail);
     const bar=document.createElement('div');
     bar.style.cssText='display:flex;gap:8px';
@@ -104,7 +154,7 @@ export function start(marks) {
       location.reload();
     });
     button('关闭',()=>box.remove());
-    box.append(bar);
+    box.append(bar,list);
   }
 
   // One fence follows each actual pitch render. Do not count skipped rAFs.

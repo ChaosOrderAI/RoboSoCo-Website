@@ -71,6 +71,7 @@ async function run(site,out,live,record) {
         await p.goto(origin+'?lang='+lang+'&qa='+Date.now()+hash,{waitUntil:'domcontentloaded'});
         if(screens[name])await normal(p,c,snap);
         else await fault(p,name,snap,()=>{block=false});
+        if (!live && name==='phone') await frozenCameras(p);
         assert.equal(c.errors.length,0,c.errors.join('\n'));
         c.ok=true;
       }catch(e){
@@ -219,4 +220,30 @@ async function fault(p,fail,snap,unblock) {
       await s('[data-camera=t2]').click();await p.waitForFunction(()=>document.querySelector('#cameraDialog video').readyState>=2);assert(await s('#cameraDialog [role=status]').isHidden());
     }
   await snap('result');
+}
+
+
+// A late first animation callback used to leave both camera canvases on
+// frame zero even though the reduced-motion replay was frozen at 1.42s.
+async function frozenCameras(p) {
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.addInitScript(()=>{
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    const frames = window.previewFrames = {};
+    CanvasRenderingContext2D.prototype.drawImage = function(source,...args) {
+      const result = draw.call(this,source,...args);
+      if (source instanceof HTMLVideoElement && this.canvas.closest('#eyes')) {
+        frames[args[0]] = source.currentTime;
+      }
+      return result;
+    };
+    const raf = requestAnimationFrame;
+    window.requestAnimationFrame = f=>raf(()=>setTimeout(()=>f(performance.now()),360));
+  });
+  await p.goto(origin+'?lang=zh&detail=full',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>{
+    const times = Object.values(window.previewFrames);
+    return document.querySelector('.world.ready') && times.length===2 &&
+      times.every(t=>Math.abs(t-1.42)<.008);
+  });
 }

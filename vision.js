@@ -47,6 +47,7 @@ export function vision(invalidate) {
   const key = offset => (offset<0?'early-':'') + Math.abs(offset);
   function usePreview() {
     if (preview || trial == null) return;
+    if (window.roboSoCoPerf) window.roboSoCoPerf.previewFallback = true;
     pause();
     last = undefined;
     preview = new Image();
@@ -73,6 +74,11 @@ export function vision(invalidate) {
     const file = 'media/head-' + key(offset);
     video.preload = "auto";
     const src = new URL(file+'-small.mp4?v=2',import.meta.url).href;
+    const probe = window.roboSoCoPerf;
+    if (probe && probe.previewStart == null) {
+      probe.previewStart = performance.now();
+      video.addEventListener('loadeddata',()=>{probe.previewDecoded = performance.now();},{once:true});
+    }
     if (video.src !== src) video.src = src;
     else if (video.error) usePreview();
     feeds.forEach(({enlarge},i) => {
@@ -115,7 +121,7 @@ export function vision(invalidate) {
     });
   }
   function draw(time,show,fields) {
-    const hidden = !show || (preview ? !preview.complete || !preview.naturalWidth : last == null && video.readyState<2);
+    const hidden = !show || (preview ? !preview.complete || !preview.naturalWidth : last == null && (video.readyState<2 || video.seeking));
     if (root.hidden !== hidden) root.hidden = hidden;
     if (preview && !root.hidden) {
       const sample = Math.min(19,Math.floor(time*5));
@@ -126,7 +132,9 @@ export function vision(invalidate) {
       });
       last = frame;
     } else if (!running || !video.requestVideoFrameCallback || last == null) {
-      paint(time);
+      // A renderer can draw before the initial seek. Cache the frame we
+      // actually copied so seeked can replace it at the requested pose.
+      paint(video.currentTime);
     }
     if (!fields) return;
     const snapshot = views?.[last*2];

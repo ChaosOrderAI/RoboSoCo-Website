@@ -1,3 +1,4 @@
+import {restoreScene} from './scene-pack.mjs';
 import * as T from './lib/three.module.min.js';
 
 // The exported mesh corners retain MuJoCo's position, normal and UV indices.
@@ -59,10 +60,19 @@ async function loadMap(bytes) {
   }
 }
 
-export async function loadScenery() {
-  const response = await fetch(new URL('./scenery.bin',import.meta.url));
+async function readScene(file) {
+  const response = await fetch(new URL(file,import.meta.url));
   if (!response.ok) throw new Error('Stadium unavailable');
-  const bytes = await response.arrayBuffer();
+  return response.arrayBuffer();
+}
+
+async function sceneBytes() {
+  const [base,a,b] = await Promise.all(['./base-scenery.bin','./turf-a.bin','./turf-b.bin'].map(readScene));
+  return restoreScene(new Uint8Array(base),new Uint8Array(a),new Uint8Array(b));
+}
+
+export async function loadScenery() {
+  const bytes = await sceneBytes().catch(()=>readScene('./scenery.bin'));
   const size = new DataView(bytes).getUint32(0,true);
   const {parts,angles} = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)));
   const read = (Type,[offset,n]) => new Type(bytes,4+size+offset,n/Type.BYTES_PER_ELEMENT);

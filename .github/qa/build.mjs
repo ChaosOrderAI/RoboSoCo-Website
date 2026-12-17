@@ -2,29 +2,61 @@
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
 import { execFileSync as exec } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { unpack } from '../../kickoff.mjs';
+import { rearrange, restoreScene } from '../../scene-pack.mjs';
+import { unpack, layout, addTracks } from '../../kickoff.mjs';
 
 const players = read('players.bin');
 const grid = read('models/grid.bin');
 const records = read('media/trajectories.json');
-const prefix = 8 + 12 * players.readUInt16LE(4) * players.readUInt16LE(6);
-const encoded = Buffer.from(players);
-const count = (players.length-prefix)/2;
-for (let i=0; i<count; i++) {
-  const offset = prefix+2*i;
-  const delta = players.readInt16LE(offset) - (i<7 ? 0 : players.readInt16LE(offset-14));
-  encoded[prefix+i] = delta & 255;
-  encoded[prefix+count+i] = (delta>>8) & 255;
+const {prefix,start,center,end} = layout(Uint8Array.from(players).buffer);
+function deltas(bytes) {
+  const encoded = Buffer.alloc(bytes.length);
+  const count = bytes.length/2;
+  for (let i=0; i<count; i++) {
+    const delta = bytes.readInt16LE(2*i) - (i<7 ? 0 : bytes.readInt16LE(2*i-14));
+    encoded[i] = delta & 255;
+    encoded[count+i] = (delta>>8) & 255;
+  }
+  return encoded;
 }
-const header = Buffer.alloc(8);
-header.writeUInt32LE(players.length, 0);
-header.writeUInt32LE(grid.length, 4);
-const packed = Buffer.concat([header, encoded, grid, records]);
-const decoded = unpack(Uint8Array.from(packed).buffer);
-assert(Buffer.from(decoded.raw).equals(players));
-assert(Buffer.from(decoded.gridData).equals(grid));
-assert.deepEqual(decoded.records,JSON.parse(records));
-write('kickoff.bin',packed);
+function pack(motion) {
+  const header = Buffer.alloc(8);
+  header.writeUInt32LE(prefix+motion.length, 0);
+  header.writeUInt32LE(grid.length, 4);
+  return Buffer.concat([header,players.subarray(0,prefix),deltas(motion),grid,records]);
+}
+const near = pack(Buffer.concat([players.subarray(prefix,start),players.subarray(center,end)]));
+const variants = deltas(Buffer.concat([players.subarray(start,center),players.subarray(end)]));
+const full = pack(players.subarray(prefix));
+for (const data of [near,full]) {
+  const decoded = unpack(Uint8Array.from(data).buffer);
+  const raw = Buffer.from(decoded.raw);
+  assert(raw.subarray(0,start).equals(players.subarray(0,start)));
+  assert(raw.subarray(center,end).equals(players.subarray(center,end)));
+  if (data === near) addTracks(decoded.raw,Uint8Array.from(variants).buffer);
+  assert(raw.equals(players));
+  assert(Buffer.from(decoded.gridData).equals(grid));
+  assert.deepEqual(decoded.records,JSON.parse(records));
+}
+write('kickoff.bin',full);
+write('near-kickoff.bin',near);
+write('variants.bin',variants);
+
+// Split out the original WebP as a separate, cacheable transfer. Never
+// re-encode the textures or quantize vertices to save bandwidth.
+const source = read('scenery.bin');
+const scene = Buffer.from(source);
+rearrange(scene,true);
+const startMap = 4 + scene.readUInt32LE(0);
+const turf = JSON.parse(scene.subarray(4,startMap)).parts.find(p=>p.layer==='turf');
+assert.equal(turf.map[0],0);
+const grass = scene.subarray(startMap,startMap+turf.map[1]);
+const cut = Math.ceil(grass.length/2);
+write('turf-a.bin',grass.subarray(0,cut));
+write('turf-b.bin',grass.subarray(cut));
+const base = Buffer.concat([scene.subarray(0,startMap),scene.subarray(startMap+grass.length)]);
+assert(Buffer.from(restoreScene(base,grass.subarray(0,cut),grass.subarray(cut))).equals(source));
+write('base-scenery.bin',base);
 
 assert.equal(exec('esbuild',['--version'],{encoding:'utf8'}).trim(),'0.25.12');
 exec('esbuild',['pitch.js','--bundle','--format=esm','--target=es2022','--minify','--supported:template-literal=false','--outfile=pitch.bundle.js']);
