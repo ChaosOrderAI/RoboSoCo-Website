@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RoboSoCo · Robot Soccer Coordination. Explore simulated humanoid soccer through recorded trials, timing interventions and parallel-world checks.">
+  <meta name="theme-color" content="#f8f9f4">
+  <title>RoboSoCo · Robot Soccer Coordination</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./main.js"></script>
+</head>
+<body id="top">
+<header class="wrap">
+  <a class="brand" href="#top"><img src="./mark.svg" width="38" height="38" alt="">RoboSoCo</a>
+  <nav>
+    <a href="#film"><span lang="zh">回放</span><span lang="en">Film</span></a>
+    <a href="#experiment"><span lang="zh">实验</span><span lang="en">Experiment</span></a>
+    <a href="#results"><span lang="zh">结果</span><span lang="en">Results</span></a>
+    <button id="language" type="button"><span lang="zh">EN</span><span lang="en">中文</span></button>
+  </nav>
+</header>
+<main>
+  <section class="wrap intro">
+    <div>
+      <div class="kicker">Robot Soccer Coordination</div>
+      <h1>RoboSoCo</h1>
+    </div>
+    <div class="summary">
+      <h2 lang="zh">两台机器人踢出好球，就算会配合吗？</h2>
+      <h2 lang="en">What makes two robots a team?</h2>
+      <p lang="zh">在 MuJoCo 球场上，回放人形机器人的控球与传接。每次只改一个条件，观察配合在哪一步失效。</p>
+      <p lang="en">A humanoid soccer lab in MuJoCo. Replay a touch, change one condition and test what made a pass work.</p>
+    </div>
+  </section>
+  <section class="wrap cinema" id="film">
+    <figure>
+      <div class="stage">
+        <video playsinline muted preload="none" controls poster="./media/team.jpg" src="./media/team.webm" aria-describedby="description"></video>
+        <button id="play" hidden>
+          <span aria-hidden="true">▶</span><span lang="zh">播放回放</span><span lang="en">Play film</span>
+        </button>
+      </div>
+      <figcaption id="description" aria-live="polite">
+        <span class="mono" id="time">00:13</span>
+        <span id="caption">K1 出球，T2 接应。历史开环动作慢放，目标区判定见下方实验。</span>
+      </figcaption>
+    </figure>
+    <aside>
+      <div class="rail-title"><span lang="zh">精选仿真回放</span><span lang="en">Simulation films</span><span class="mono">01 — 03</span></div>
+      <button class="clip" data-clip="team" aria-pressed="true">
+        <span class="mono">01</span>
+        <span><strong lang="zh">向空当传球</strong><strong lang="en">Pass into space</strong><small>K1 × T2</small></span>
+        <img src="./media/team.jpg" alt="">
+      </button>
+      <button class="clip" data-clip="touch" aria-pressed="false">
+        <span class="mono">02</span>
+        <span><strong lang="zh">双相机颠球</strong><strong lang="en">Juggling</strong><small>T2 · RGB-D</small></span>
+        <img src="./media/touch.jpg" alt="">
+      </button>
+      <button class="clip" data-clip="net" aria-pressed="false">
+        <span class="mono">03</span>
+        <span><strong lang="zh">小球门与柔性网</strong><strong lang="en">The flexible net</strong><small>90 × 60 cm</small></span>
+        <img src="./media/net.jpg" alt="">
+      </button>
+      <a class="jump" href="#experiment"><span lang="zh">改变接应时机</span><span lang="en">Shift the receiver’s timing</span><span aria-hidden="true">↓</span></a>
+    </aside>
+  </section>
+
+  <section id="experiment">
+    <div class="wrap grid">
+      <div>
+        <div class="kicker">01 / Through pass</div>
+        <h2 lang="zh">早跑 80 毫秒，<br>还能接住球吗？</h2>
+        <h2 lang="en">What if the receiver<br>moves 80 ms early?</h2>
+        <p lang="zh">固定开局和出球动作，只平移接球者的指令。球在 2.302 秒进入目标区。裁判还要确认足部触球，并在区内连续控稳至少 0.32 秒。</p>
+        <p lang="en">Keep the opening and the pass fixed. Shift only the receiver’s commands. The ball enters the zone at 2.302 s. Credit requires foot contact and at least 0.32 s of stable control inside the zone.</p>
+      </div>
+      <div class="experiment">
+        <div class="rail-title"><span lang="zh">接应时差 · 毫秒</span><span lang="en">Receiver offset · ms</span><span class="mono">K1 → T2</span></div>
+        <div class="choices">
+          <button data-offset="-200" aria-pressed="false">−200</button>
+          <button data-offset="-80" aria-pressed="false">−80</button>
+          <button data-offset="0" aria-pressed="true">0</button>
+          <button data-offset="80" aria-pressed="false">+80</button>
+          <button data-offset="200" aria-pressed="false">+200</button>
+        </div>
+        <div id="outcome" aria-live="polite">
+          <strong id="verdict">接稳 · 3.36 s</strong>
+          <span id="detail">原时序。2.852 秒首次足触，随后在区内控稳。</span>
+        </div>
+        <p class="note" lang="zh">切换查看五次已记录的实验。负值为提前，正值为延后。</p>
+        <p class="note" lang="en">Five recorded trials. Negative offsets start earlier, positive offsets later.</p>
+      </div>
+    </div>
+    <div class="wrap inference">
+      <b lang="zh">球进区，接应者却没动。</b><span lang="zh">把接球者的指令清零，球仍按时到达，但无人接稳。这次配合对动作时序敏感。固定动作也能成功，因此这组实验还无法证明机器人需要在线交换信息。</span>
+      <b lang="en">The ball arrives without the receiver.</b> <span lang="en">With zero commands to the receiver, the ball still arrives on time but nobody controls it. Timing matters in this play. A fixed sequence succeeds, so the trial does not establish a need for live communication.</span>
+    </div>
+  </section>
+
+  <section id="results" class="wrap grid">
+    <div>
+      <div class="kicker">02 / Reproducibility</div>
+      <h2 lang="zh">同一份策略，<br>两种颠球成绩。</h2>
+      <h2 lang="en">One policy.<br>Two scorelines.</h2>
+      <p lang="zh">把并行世界共享的派生物理常量改为逐世界独立计算。固定 T2 策略，6 个种子，每个种子 2 个世界，每个世界运行 70 秒。最高连颠下降，各世界最高连颠的中位数却上升了。</p>
+      <p lang="en">We recalculated derived physics constants separately for each parallel world. Same frozen T2 policy, six seeds, two worlds per seed, 70 seconds each. The peak fell while the median of world bests rose.</p>
+    </div>
+    <div class="measurements">
+      <div class="rail-title"><span lang="zh">连续交替颠球次数</span><span lang="en">Consecutive alternating touches</span><span class="mono">T2 · v16</span></div>
+      <table>
+        <thead><tr><th scope="col"><span lang="zh">常量分配</span><span lang="en">Constants</span></th>
+        <th scope="col"><span lang="zh">最高</span><span lang="en">Peak</span></th>
+        <th scope="col"><span lang="zh">世界峰值中位数</span><span lang="en">Median best</span></th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><span lang="zh">历史共享</span><span lang="en">Shared</span></th><td>60</td><td>8</td></tr>
+          <tr><th scope="row"><span lang="zh">逐世界隔离</span><span lang="en">Isolated</span></th><td>28</td><td>11.5</td></tr>
+        </tbody>
+      </table>
+      <p class="note" lang="zh">历史配置的 291 次观察中，仅 1 次达到 50 连颠。包含末尾未结束的尝试。</p>
+      <p class="note" lang="en">Only one of 291 observed attempts in the historical setup reached 50. Counts include unfinished attempts.</p>
+    </div>
+  </section>
+  <section class="wrap scope">
+    <h3 lang="zh">更轻的离线复核</h3><h3 lang="en">Lighter offline checks</h3>
+    <div>
+      <div class="stat">
+        <span><b>1.17 → 0.38</b> s</span>
+        <span><b>1,397 → 169</b> MiB</span>
+      </div>
+      <p lang="zh">同一批 42,000 个 T2 控制步，复核脚与球的接触和关节运动。离线编译跳过无质量、无碰撞的显示网格。预热后各测三次，取报告耗时和峰值内存的中位数。两份报告逐字节相同。此处测量的是 CPU 报告生成开销。</p>
+      <p lang="en">An offline audit of foot–ball contact and joint motion over 42,000 recorded T2 steps. Skipping massless, non-colliding display meshes reduced CPU report time and peak memory. Medians of three runs after warm-up. Both reports were byte-identical.</p>
+    </div>
+  </section>
+  <section class="wrap scope">
+    <h3 lang="zh">这些实验能说明什么？</h3><h3 lang="en">How far does the evidence go?</h3>
+    <p lang="zh">11 个训练模板中，3 个已有默认条件下可重放的成功样例，另 3 个仅在变体中成功，5 个仍待验证。世界隔离测试限于 CPU 双世界配置。所有片段均为仿真记录，不能据此推断比赛胜率、跨 GPU 一致性或真机表现。</p>
+    <p lang="en">Of 11 training tasks, three have replayable successes at default settings, three succeed only in variants and five still lack a positive example. Isolation checks cover two CPU worlds. These simulations establish neither match win rates, cross-GPU parity nor real-robot performance.</p>
+  </section>
+</main>
+<footer class="wrap"><strong>Chaos &amp; Order · RoboSoCo</strong><a href="#top"><span lang="zh">回到顶部</span><span lang="en">Back to top</span> ↑</a></footer>
+</body>
+</html>
