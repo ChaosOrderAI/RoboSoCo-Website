@@ -27,6 +27,41 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
 <link rel="modulepreload" href="vision.js?v=6">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
+<script>
+  // The opt-in probe loads after the first 3D draw, outside the normal startup path.
+  if (new URLSearchParams(location.search).get('perf') === '1') {
+    const marks = {interrupted: document.hidden};
+    let started = false;
+    function startProbe() {
+      if (started || !document.querySelector("#stage")) return;
+      started = true;
+      import('./device-test.js?v=1').then(m => m.start(marks)).catch(() => {
+        const warning = document.createElement('p');
+        warning.style.cssText = 'position:fixed;top:0;left:0;z-index:100;background:white;padding:12px';
+        warning.textContent = '测试模块加载失败，请刷新重试。';
+        document.body.append(warning);
+      });
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) marks.interrupted = true; });
+    document.addEventListener('load', e => {
+      if (e.target.matches?.('.backdrop img')) marks.cover = performance.now();
+    }, true);
+    document.addEventListener('DOMContentLoaded', () => {
+      const world = document.querySelector('#world'), eyes = document.querySelector('#eyes');
+      const measure = () => {
+        if (!eyes.hidden) marks.eyes ??= performance.now();
+        if (world.classList.contains('ready')) marks.ready ??= performance.now();
+        if (marks.ready || world.classList.contains('unavailable')) startProbe();
+        if (marks.ready && marks.eyes) observer.disconnect();
+      };
+      const observer = new MutationObserver(measure);
+      observer.observe(world, {attributes:true, attributeFilter:['class']});
+      observer.observe(eyes, {attributes:true, attributeFilter:['hidden']});
+      measure();
+    });
+    setTimeout(startProbe, 8000);
+  }
+</script>
 <script type="module" src="./main.js?v=17"></script>
 <script>
   // Overlap the initial module chain with model downloads on overview visits.
