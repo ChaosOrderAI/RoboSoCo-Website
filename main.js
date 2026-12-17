@@ -264,7 +264,9 @@ const world = $('#world'), stage = $('#stage');
 let viewer, visible = false, time = reduced.matches ? 1.42 : 0;
 let mode = params.get('view') === 'array' ? 'array' : 'chase';
 let field = 0, angleFrame = 0, last = 0;
-const cameras = vision(requestDraw);
+const cameras = vision(requestDraw, trial =>
+  visible && !document.hidden && !cameraDialog.open && !reduced.matches &&
+  !world.classList.contains('unavailable') && mode === 'chase' && trial === offset(field));
 const requested = Number(params.get('field'));
 if (Number.isInteger(requested) && requested>=1 && requested<=32) field = requested - 1;
 
