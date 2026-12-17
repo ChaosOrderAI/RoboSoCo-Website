@@ -371,7 +371,10 @@ function fallback() {
 }
 
 async function loadWorld() {
+  const probe = window.roboSoCoPerf;
+  if (probe) probe.engineRequested = performance.now();
   const {stadium} = await import('./pitch.bundle.js?v=2');
+  if (probe) probe.engineReady = performance.now();
   const fullReplay = mode === 'array' || offset(field) !== 0;
   viewer = await stadium(stage,requestDraw,i => changeMode('chase',i),fallback,cameras,fullReplay);
   viewer.go(mode,field,true);

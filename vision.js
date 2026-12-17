@@ -47,6 +47,7 @@ export function vision(invalidate) {
   const key = offset => (offset<0?'early-':'') + Math.abs(offset);
   function usePreview() {
     if (preview || trial == null) return;
+    if (window.roboSoCoPerf) window.roboSoCoPerf.previewFallback = true;
     pause();
     last = undefined;
     preview = new Image();
@@ -73,6 +74,11 @@ export function vision(invalidate) {
     const file = 'media/head-' + key(offset);
     video.preload = "auto";
     const src = new URL(file+'-small.mp4?v=2',import.meta.url).href;
+    const probe = window.roboSoCoPerf;
+    if (probe && probe.previewStart == null) {
+      probe.previewStart = performance.now();
+      video.addEventListener('loadeddata',()=>{probe.previewDecoded = performance.now();},{once:true});
+    }
     if (video.src !== src) video.src = src;
     else if (video.error) usePreview();
     feeds.forEach(({enlarge},i) => {
