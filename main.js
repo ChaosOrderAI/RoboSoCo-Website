@@ -373,7 +373,7 @@ function fallback() {
 async function loadWorld() {
   const probe = window.roboSoCoPerf;
   if (probe) probe.engineRequested = performance.now();
-  const {stadium} = await import('./pitch.bundle.js?v=2');
+  const {stadium} = await import('./pitch.js');
   if (probe) probe.engineReady = performance.now();
   const fullReplay = mode === 'array' || offset(field) !== 0;
   viewer = await stadium(stage,requestDraw,i => changeMode('chase',i),fallback,cameras,fullReplay);
@@ -460,7 +460,7 @@ addEventListener('hashchange', () => {
 });
 addEventListener('load', () => requestAnimationFrame(() => document.documentElement.classList.add('loaded')));
 
-// A direct link to a film should not have to fetch the 3D scene first.
+// Direct film links skip the remaining scene requests and WebGL startup.
 let started = false;
 let lazyWorld;
 async function updateVisibility([entry]) {

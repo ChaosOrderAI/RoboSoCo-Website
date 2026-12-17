@@ -1,3 +1,4 @@
+import {openingBytes} from './opening.js';
 import * as T from './lib/three.module.min.js';
 import {offset} from './vision.js?v=7';
 import {unpack,addTracks} from './kickoff.mjs';
@@ -113,10 +114,10 @@ export async function stadium(stage, invalidate, enter, fallback, cameras, fullR
   async function motion(file) {
     const response = await fetch(new URL(file,import.meta.url));
     if (!response.ok) throw new Error('Missing kickoff data');
-    return unpack(await response.arrayBuffer());
+    return response.arrayBuffer();
   }
-  const completeMotion = () => motion('./kickoff.bin?v=1');
-  const poses = fullReplay ? completeMotion() : motion('./near-kickoff.bin').catch(() => {
+  const completeMotion = () => motion('./kickoff.bin?v=1').then(unpack);
+  const poses = fullReplay ? completeMotion() : openingBytes('opening-motion', () => motion('./near-kickoff.bin')).then(unpack).catch(() => {
     fullReplay = true;
     return completeMotion();
   });
