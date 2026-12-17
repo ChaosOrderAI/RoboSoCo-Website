@@ -1,6 +1,6 @@
 import * as T from './lib/three.module.min.js';
-import {vision} from './vision.js?v=3';
-import {loadPlayers} from './players.js?v=4';
+import {offset} from './vision.js?v=4';
+import {loadPlayers} from './players.js?v=5';
 import {loadScenery} from './scenery.js';
 
 const clamp = T.MathUtils.clamp, mix = T.MathUtils.lerp;
@@ -24,7 +24,45 @@ function place(group, geometry, material, x=0, y=0, z=0) {
   return mesh;
 }
 
-export async function stadium(stage, records, invalidate, enter, fallback) {
+function footprint(color) {
+  const material = new T.ShaderMaterial({
+    uniforms: {
+      eye: {value:new T.Vector3()}, axes: {value:new T.Matrix3()},
+      tint: {value:new T.Color(color)}, halfY:{value:Math.tan(58*Math.PI/360)}
+    },
+    transparent:true, depthWrite:false, side:T.DoubleSide,
+    vertexShader:`
+      varying vec3 p;
+      void main() {
+        p = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform vec3 eye, tint;
+      uniform mat3 axes;
+      uniform float halfY;
+      varying vec3 p;
+      void main() {
+        vec3 ray = (p - eye) * axes;
+        if(ray.z >= 0.) discard;
+        vec2 side = abs(ray.xy) / (-ray.z * halfY * vec2(4./3.,1.));
+        float edge = 1. - max(side.x,side.y);
+        float aa = max(fwidth(edge),.001);
+        if(edge < -aa) discard;
+        float line = 1.-smoothstep(.0,1.6*aa,abs(edge));
+        float fade = 1.-smoothstep(1.,6.,-ray.z);
+        gl_FragColor = vec4(tint,(.06 + .13*fade + .63*line)*smoothstep(-aa,aa,edge));
+        #include <colorspace_fragment>
+      }`
+  });
+  const field = new T.Mesh(new T.PlaneGeometry(11,8),material);
+  field.position.z = .009;
+  field.visible = false;
+  field.renderOrder = 2;
+  return field;
+}
+
+export async function stadium(stage, records, invalidate, enter, fallback, cameras) {
   const [createPair,{pitch,football,poseBall}] = await Promise.all([
     loadPlayers(),loadScenery()
   ]);
@@ -62,11 +100,10 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   const high = createPair(), one = new T.Group(), many = new T.Group();
   one.add(pitch,high,football);
   scene.add(one,many);
-  const cameras = vision(one,invalidate);
+  const fields = [footprint(0x338bff),footprint(0xffae24)];
+  one.add(...fields);
 
   const dx = 11.75, dy = 8.75;
-  const trials = [0,80,-80,200,-200];
-  const offset = i => trials[i%5];
   const shift = i => (i*1.31)%4;
   const localTime = (i,t) => (t+shift(i))%4;
   const arrayTime = (i,t) => (t+4-shift(i))%4;
@@ -145,7 +182,18 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
   let detailTimer, settled = false, highStarted = false;
   let previousTime, previousYaw, previousElevation;
   let shadowTime = -1, shadowField, shadowDetail;
+  // Avoid queuing stale poses while the GPU is still drawing a previous
+  // frame. The video clock and pointer events stay on the browser timeline.
+  const gl = renderer.getContext();
+  const pending = [];
   function render(time, now, playing=false) {
+    while (pending.length) {
+      if (playing && !transition && gl.clientWaitSync(pending[0],0,0)===gl.TIMEOUT_EXPIRED) {
+        if (pending.length >= 2) return true;
+        break;
+      }
+      gl.deleteSync(pending.shift());
+    }
     const grid = mode === 'array', chasing = mode === 'chase', top = mode === 'top';
     const point = cells[active];
     one.position.copy(point);
@@ -247,8 +295,9 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       project(labels[0],point.x+sample[0],point.y+sample[1],1.02,top?20:7);
       project(labels[1],point.x+sample[2],point.y+sample[3],1.39,top?20:7);
     }
-    cameras.draw(time,one.visible && !transition && !chasing && !grid);
+    cameras.draw(time,one.visible && !transition && !chasing && !grid,fields);
     renderer.render(scene,camera);
+    if (playing) pending.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0));
     return !!transition;
   }
   const ray = new T.Raycaster();
@@ -312,17 +361,9 @@ export async function stadium(stage, records, invalidate, enter, fallback) {
       invalidate();
     } else orbit(dir[0]*.15,-dir[1]*.1);
   };
-  function syncTime(time, rate) {
-    if (mode === 'array' || mode === 'chase') {
-      cameras.pause();
-      return time;
-    }
-    return cameras.sync(offset(active),time,rate);
-  }
   function suspend() {
     clearTimeout(detailTimer);
     detailTimer = null;
-    cameras.pause();
   }
-  return {render,go,localTime,arrayTime,syncTime,suspend,dragging:() => !!drag};
+  return {render,go,localTime,arrayTime,suspend};
 }

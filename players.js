@@ -99,6 +99,15 @@ async function geometry(level) {
   return g;
 }
 
+// Every vertex belongs to one rigid link (weight.x = 1). The standard
+// four-bone blend does three redundant texture lookups per vertex per pass.
+function rigidLinks(shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <skinbase_vertex>', 'mat4 linkMatrix = bindMatrixInverse * getBoneMatrix(skinIndex.x) * bindMatrix;')
+    .replace('#include <skinnormal_vertex>', 'objectNormal = mat3(linkMatrix) * objectNormal;')
+    .replace('#include <skinning_vertex>', 'transformed = (linkMatrix * vec4(transformed, 1.0)).xyz;');
+}
+
 export async function loadPlayers() {
   const [raw,grid] = await Promise.all([
     bytes('./players.bin?v=3'),geometry('grid')
@@ -114,11 +123,14 @@ export async function loadPlayers() {
   map.generateMipmaps = true;
   map.needsUpdate = true;
   const material = new T.MeshPhongMaterial({vertexColors:true,map,shininess:24,specular:0x1c1d21});
+  const depth = new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+  depth.onBeforeCompile = material.onBeforeCompile = rigidLinks;
   const levels = {grid};
   const requests = new Map();
   function createPair() {
     const group = new T.Group();
     const mesh = new T.SkinnedMesh(grid,material);
+    mesh.customDepthMaterial = depth;
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -160,6 +172,7 @@ export async function loadPlayers() {
     for (const g of Object.values(levels)) g.dispose();
     map.dispose();
     material.dispose();
+    depth.dispose();
   };
   return createPair;
 }

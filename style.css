@@ -257,7 +257,7 @@ th{color:var(--mid);font-weight:500;font-size:13px}
 @media(max-height:360px){#headTitle{position:absolute;width:1px;height:1px;overflow:hidden}}
 @media(max-width:900px){
  .world{min-height:clamp(440px,63svh,640px);--eye-h:clamp(150px,24svh,225px)}
- .world:not([data-view=array]):not([data-view=chase]) #stage{bottom:calc(var(--eye-h) + 66px)}
+ .world:not([data-view=array]):not([data-view=chase]) :is(#stage,.backdrop){bottom:calc(var(--eye-h) + 66px)}
  #eyes{inset:auto 0 68px;justify-content:center;gap:5%;height:var(--eye-h)}
  #eyes .feed{width:min(46%,calc((var(--eye-h) - 54px)*1.3333))}
  .enlarge{gap:4px}.projection{font-size:12px;min-height:36px}.expand{font-size:10px;bottom:4px;right:4px;padding:2px 5px}

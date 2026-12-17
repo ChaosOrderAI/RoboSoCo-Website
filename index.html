@@ -22,11 +22,43 @@
 <meta name="twitter:image" content="https://chaosorderai.github.io/RoboSoCo-Website/media/robosoco.jpg">
 <meta name="twitter:image:alt" content="RoboSoCo 仿真球场上的 Booster K1 和 T2">
 <link rel="icon" href="./brand.svg">
+<link rel="preload" as="style" href="style.css?v=9">
 <link rel="preload" as="font" type="font/woff2" href="fonts/manrope.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="modulepreload" href="vision.js?v=4">
 <script>document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||navigator.language).toLowerCase().startsWith('zh')?'zh-CN':'en'</script>
-<script type="module" src="./main.js?v=10"></script>
+<script type="module" src="./main.js?v=11"></script>
+<script>
+  // Overlap the initial module chain with model downloads on overview visits.
+  // A link directly to a replay or Studio should skip all of these requests.
+  if ((!location.hash || location.hash === '#top') && !/[?&](film|offset)=/.test(location.search)) {
+    const cover = document.createElement('link');
+    cover.rel = 'preload';
+    cover.as = 'image';
+    cover.fetchPriority = 'high';
+    cover.href = matchMedia('(max-width:760px)').matches
+      ? 'media/overview-small.jpg?v=3' : 'media/overview.jpg?v=3';
+    document.head.append(cover);
+    if (!document.hidden && !/[?&](view|field)=/.test(location.search)) {
+      import('./vision.js?v=4').then(module => module.warmPreview());
+    }
+    for (const href of ['pitch.js?v=8','lib/three.module.min.js','lib/three.core.min.js',
+                        'players.js?v=5','scenery.js','lib/meshopt_decoder.module.js',
+                        'players.bin?v=3','models/grid.bin','scenery.bin','media/trajectories.json']) {
+      const hint = document.createElement('link');
+      hint.href = href;
+      if (href.split('?')[0].endsWith('.js')) {
+        hint.rel = 'modulepreload';
+      } else {
+        hint.rel = 'preload';
+        hint.as = 'fetch';
+        hint.crossOrigin = 'anonymous';
+      }
+      document.head.append(hint);
+    }
+  }
+</script>
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body id="top">
 <header>
@@ -107,7 +139,7 @@
       <h3 id="touchTitle"><span lang="zh">双相机颠球</span><span lang="en">Dual-camera juggling</span></h3>
       <p id="touchNote"><span lang="zh">左侧是 T2 颠球的场外视角，右侧同步展示头部和腰部相机的画面。</span><span lang="en">Watch T2 juggle from the sideline on the left. The two views on the right show what its head and waist cameras see at the same instant.</span></p>
     </div>
-    <video controls playsinline muted loop preload="none" width="990" height="370" poster="media/touch.jpg"
+    <video controls playsinline muted loop preload="none" width="990" height="370" data-poster="media/touch.jpg"
       aria-labelledby="touchTitle" aria-describedby="touchNote">
       <source src="media/touch.webm" type="video/webm">
       <source src="media/touch.mp4" type="video/mp4">
@@ -119,7 +151,7 @@
       <h3 id="teamTitle"><span lang="zh">向空当传球</span><span lang="en">Passing into space</span></h3>
       <p id="teamNote"><span lang="zh">K1 把球传向队友前方的空当。T2 在跑动中调整步幅，赶到四个黄点之间接球。</span><span lang="en">K1 plays the ball ahead of its teammate. T2 adjusts its stride to meet the pass between the four yellow markers.</span></p>
     </div>
-    <video controls playsinline muted loop preload="none" width="1152" height="648" poster="media/team.jpg"
+    <video controls playsinline muted loop preload="none" width="1152" height="648" data-poster="media/team.jpg"
       aria-labelledby="teamTitle" aria-describedby="teamNote">
       <source src="media/team.webm" type="video/webm">
       <source src="media/team.mp4" type="video/mp4">
@@ -139,11 +171,11 @@
       </div>
     </div>
     <div class="kit-player">
-      <video id="kitFilm" controls playsinline muted loop preload="none" width="1088" height="680" poster="media/kits.jpg?v=3"
+      <video id="kitFilm" controls playsinline muted loop preload="none" width="1440" height="900" data-poster="media/kits.jpg?v=5"
         aria-labelledby="kitsTitle" aria-describedby="kitsNote">
-        <source src="media/kits.webm?v=4" type="video/webm">
-        <source src="media/kits.mp4?v=4" type="video/mp4">
-        <a href="media/kits.mp4?v=4"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
+        <source src="media/kits.mp4?v=5" type="video/mp4">
+        <source src="media/kits.webm?v=5" type="video/webm">
+        <a href="media/kits.mp4?v=5"><span lang="zh">打开视频</span><span lang="en">Open video</span></a>
       </video>
       <div class="chapters" role="group" aria-labelledby="kitsTitle">
         <button data-start="0" aria-controls="kitFilm" aria-current="true"><span lang="zh">彩点划区</span><span lang="en">Zones</span></button>
@@ -173,7 +205,7 @@
       <button data-view="3" aria-pressed="false"><small>04</small><span lang="zh">多场总览</span><span lang="en">Multi-pitch</span></button>
       <p id="studioCopy" aria-live="polite"></p>
     </div>
-    <button id="zoom" aria-haspopup="dialog"><img alt="Studio" loading="lazy" id="studioImage" src="media/showcase_studio_light.jpg" width="1280" height="800"><span><i lang="zh">放大截图</i><i lang="en">Enlarge</i> ↗</span></button>
+    <button id="zoom" aria-haspopup="dialog"><img alt="Studio" loading="lazy" id="studioImage" width="1280" height="800"><span><i lang="zh">放大截图</i><i lang="en">Enlarge</i> ↗</span></button>
   </div>
 </section>
 </main>

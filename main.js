@@ -1,3 +1,5 @@
+import {vision,offset} from './vision.js?v=4';
+
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const params = new URLSearchParams(location.search);
@@ -56,12 +58,19 @@ const views = [
   ['showcase_tactical_svg', '切到俯视图，检查队友的相对位置和传球线路。', 'Switch to the tactical view to inspect team spacing and passing lanes.'],
   ['hero_parallel_light', '在多场回放之间切换，查看不同队伍在同一时刻的站位。', 'Switch between pitches to compare the teams’ positions at the same point in a replay.']
 ];
-let view = 0;
+let view = 0, studioVisible = false;
+const studioObserver = new IntersectionObserver(([entry])=>{
+  if (!entry.isIntersecting) return;
+  studioVisible = true;
+  studioObserver.disconnect();
+  showStudio();
+}, {rootMargin:'360px'});
+studioObserver.observe($('#studio'));
 function showStudio() {
   const [file,zh,en] = views[view];
   const picture = $('#studioImage');
   const src = 'media/' + file + '.jpg';
-  if (picture.getAttribute('src') !== src) picture.src = src;
+  if (studioVisible && picture.getAttribute('src') !== src) picture.src = src;
   picture.alt = 'Studio · ' + $('[data-view="' + view + '"]').innerText.slice(2).trim();
   $('#studioCopy').textContent = tr(zh, en);
   select('view', view);
@@ -69,6 +78,8 @@ function showStudio() {
 all('[data-view]').forEach(b => b.onclick = () => { view = Number(b.dataset.view); showStudio(); });
 $('#fleetOpen').onclick = () => $('#fleet').showModal();
 $('#zoom').onclick = () => {
+  studioVisible = true;
+  showStudio();
   const img = $('#lightbox img');
   img.src = $('#studioImage').src;
   img.alt = $('#studioImage').alt;
@@ -101,6 +112,15 @@ function resolveReplayLink() {
 const cameraDialog = $('#cameraDialog');
 const closeup = cameraDialog.querySelector('video');
 const players = clips.map(clip => clip.querySelector('video'));
+// Defer below-the-fold artwork so the overview has the first network slots.
+const posters = new IntersectionObserver(entries=>{
+  for (const {target,isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    target.poster = target.dataset.poster;
+    posters.unobserve(target);
+  }
+}, {rootMargin:'160px'});
+players.forEach(video=>posters.observe(video));
 const inView = new Set();
 const playbackThreshold = .2;
 function syncReplay(video) {
@@ -172,7 +192,7 @@ kitFilm.addEventListener('timeupdate', showKitChapter);
 
 // The viewer replays recorded poses. It does not run a simulator in the browser.
 const world = $('#world'), stage = $('#stage'), panel = $('.hero-panel');
-let viewer, visible = false, playing = !reduced.matches, rate = .5, time = 1.42;
+let viewer, visible = false, playing = !reduced.matches, rate = .5, time = reduced.matches ? 1.42 : 0;
 let mode = 'single', field = 0, angleFrame = 0, last = 0;
 const modes = {
   single:['双人传接球','Two-robot passing'],
@@ -180,6 +200,15 @@ const modes = {
   chase:['跟随足球','Ball tracking'],
   top:['俯看接应路线','Passing lanes']
 };
+const cameras = vision(requestDraw);
+if (Object.hasOwn(modes,params.get('view'))) mode = params.get('view');
+const requested = Number(params.get('field'));
+if (Number.isInteger(requested) && requested>=1 && requested<=32) field = requested - 1;
+
+function suspendWorld() {
+  cameras.pause();
+  viewer?.suspend();
+}
 function describeWorld() {
   const grid = mode === 'array';
   world.dataset.view = mode;
@@ -214,7 +243,7 @@ function openCamera(index) {
   const feed = feeds[index];
   if (cameraDialog.open && closeup.src===feed.dataset.src) return;
   if (!cameraDialog.open) {
-    viewer.suspend();
+    suspendWorld();
     cameraDialog.querySelector('.head-player').append(transport);
     cameraDialog.showModal();
     inView.forEach(syncReplay);
@@ -257,20 +286,23 @@ cameraDialog.addEventListener('close',()=>{
 });
 function render(now) {
   angleFrame = 0;
-  if (!visible || document.hidden || !viewer || cameraDialog.open) return;
+  if (!visible || document.hidden || cameraDialog.open || world.classList.contains('unavailable')) return;
   const dt = last ? Math.min((now - last) / 1000,.25) : 0;
   last = now;
-  const running = playing && !viewer.dragging();
-  if (running) time = (time + dt * rate) % 4;
-  time = viewer.syncTime(time,running ? rate : 0);
-  const moving = viewer.render(time,now,playing);
+  // Orbit gestures only change the spectator camera, never the replay clock.
+  if (playing) time = (time + dt * rate) % 4;
+  const show = mode === 'single' || mode === 'top';
+  if (show) time = cameras.sync(offset(field),time,playing ? rate : 0);
+  if (!viewer) cameras.draw(time,show);
+  const moving = viewer?.render(time,now,playing);
   setProgress($('#scrub'),$('#clock'),time);
-  if (moving || running) requestDraw();
+  if (moving || playing) requestDraw();
 }
 function requestDraw() {
   if (!angleFrame && visible && !document.hidden) angleFrame = requestAnimationFrame(render);
 }
 function changeMode(next, index = field) {
+  if (next === 'array' || next === 'chase') cameras.pause();
   if (mode === 'array') time = viewer.localTime(index,time);
   if (next === 'array') time = viewer.arrayTime(index,time);
   field = index;
@@ -283,7 +315,7 @@ function changeMode(next, index = field) {
 }
 function fallback() {
   playing = false;
-  viewer?.suspend();
+  suspendWorld();
   viewer = null;
   panel.className = 'wide hero-panel fallback';
   $('#eyes').hidden = true;
@@ -297,19 +329,19 @@ function fallback() {
 
 async function loadWorld() {
   const [{stadium},records] = await Promise.all([
-    import('./pitch.js?v=7'),
+    import('./pitch.js?v=8'),
     fetch('media/trajectories.json').then(r => r.json())
   ]);
-  viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback);
-  if (Object.hasOwn(modes,params.get('view'))) mode = params.get('view');
-  const requested = Number(params.get('field'));
-  if (Number.isInteger(requested) && requested>=1 && requested<=32) field = requested - 1;
+  viewer = await stadium(stage,records,requestDraw,i => changeMode('single',i),fallback,cameras);
   if (mode !== 'single' || field) viewer.go(mode,field,true);
-  viewer.render(time,performance.now(),playing);
+  if (!cameraDialog.open) viewer.render(time,performance.now(),playing);
   world.classList.add('ready');
   panel.classList.remove('loading');
   describeWorld();
   all('[data-mode]').forEach(b => b.onclick = () => changeMode(b.dataset.mode));
+}
+
+function startPlayback() {
   $('#motion').onclick = () => {
     playing = !playing;
     last = 0;
@@ -332,15 +364,9 @@ async function loadWorld() {
     setProgress($('#scrub'),$('#clock'),time);
     requestDraw();
   };
-  new IntersectionObserver(([entry]) => {
-    last = 0;
-    visible = entry.isIntersecting;
-    if (!visible) viewer?.suspend();
-    requestDraw();
-  }).observe(world);
   document.addEventListener('visibilitychange',() => {
     if (cameraDialog.open) return playCloseup();
-    if (document.hidden) viewer?.suspend();
+    if (document.hidden) suspendWorld();
     last = 0;
     requestDraw();
   });
@@ -379,9 +405,16 @@ addEventListener('hashchange', () => {
 addEventListener('load', () => requestAnimationFrame(() => document.documentElement.classList.add('loaded')));
 
 // A direct link to a film should not have to fetch the 3D scene first.
-const lazyWorld = new IntersectionObserver(([entry], observer) => {
-  if (!entry.isIntersecting) return;
-  observer.disconnect();
-  loadWorld().catch(fallback);
+let started = false;
+const lazyWorld = new IntersectionObserver(([entry]) => {
+  last = 0;
+  visible = entry.isIntersecting;
+  if (!visible) return suspendWorld();
+  if (!started) {
+    started = true;
+    startPlayback();
+    loadWorld().catch(fallback);
+  }
+  requestDraw();
 });
 lazyWorld.observe(world);
