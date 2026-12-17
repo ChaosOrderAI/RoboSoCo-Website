@@ -378,7 +378,10 @@ async function loadWorld() {
   const fullReplay = mode === 'array' || offset(field) !== 0;
   viewer = await stadium(stage,requestDraw,i => changeMode('chase',i),fallback,cameras,fullReplay);
   viewer.go(mode,field,true);
-  if (!cameraDialog.open) viewer.render(time,performance.now(),!reduced.matches);
+  if (!cameraDialog.open) {
+    if (reduced.matches && mode === 'chase') cameras.sync(offset(field),time,false);
+    viewer.render(time,performance.now(),!reduced.matches);
+  }
   world.classList.add('ready');
   describeWorld();
   let intent = 0;

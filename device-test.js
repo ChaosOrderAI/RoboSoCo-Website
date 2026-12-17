@@ -124,7 +124,7 @@ export function start(marks) {
       (input.length ? '拖动事件至提交 P95 '+ms(p95(input.sort((a,b)=>a-b)))+'。' : '')+
       slow+
       '引擎调用 '+seconds(marks.engineRequested)+'，模块就绪 '+seconds(marks.engineReady)+'。'+
-      '相机启动 '+seconds(marks.previewStart)+'，视频首帧解码 '+seconds(marks.previewDecoded)+'。'+
+      '相机启动 '+seconds(marks.previewStart)+'，视频数据就绪事件 '+seconds(marks.previewDecoded)+'。'+
       (marks.previewFallback?'相机已尝试图片回退。':'')+
       (error?'':'P95 和最长为帧间隔，>50ms 为次数。')+'仅本机显示，请截图或复制结果。';
     lines.push(detail.textContent,...rows);
